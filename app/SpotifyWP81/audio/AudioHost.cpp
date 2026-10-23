@@ -115,6 +115,22 @@ void AudioHost::Worker() {
       }
     }
     SendHeard(false);
+    LogMemory();
+  }
+}
+
+// Once a minute: how much of its memory limit the task uses. A background
+// audio task on Windows Phone 8.1 has a hard limit of its own, far below the
+// app's, and is ended when it crosses it.
+void AudioHost::LogMemory() {
+  const uint64_t now = ::GetTickCount64();
+  if (now - lastMemoryLog_ < 60'000) return;
+  lastMemoryLog_ = now;
+  try {
+    using winrt::Windows::System::MemoryManager;
+    Log::Write(L"task: memory " + std::to_wstring(MemoryManager::AppMemoryUsage() / (1024 * 1024)) + L" of " +
+               std::to_wstring(MemoryManager::AppMemoryUsageLimit() / (1024 * 1024)) + L" MB");
+  } catch (...) {
   }
 }
 

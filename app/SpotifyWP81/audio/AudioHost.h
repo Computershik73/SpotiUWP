@@ -36,6 +36,7 @@ class AudioHost {
   void OnCoreEvent(std::string const& kind, uint32_t id, std::string const& json);
   void Send(std::wstring const& kind, uint32_t id, std::wstring const& json);
   void SendHeard(bool force);
+  void LogMemory();
 
   std::mutex mutex_;
   std::condition_variable wake_;
@@ -53,6 +54,7 @@ class AudioHost {
   bool toldNoVoice_ = false;
   bool heardPlaying_ = false;
   uint64_t lastHeard_ = 0;
+  uint64_t lastMemoryLog_ = 0;
   // The last payload of each playback event, for an app that comes back.
   std::map<std::wstring, std::wstring> last_;
 };
