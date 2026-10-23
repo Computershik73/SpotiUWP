@@ -1,0 +1,149 @@
+// Shell.h -- the app's frame: a stack of pages per tab, the mini player and
+// the tab bar, plus the full-screen layers (sign-in, now playing, the Gecko
+// sign-in view) that go over all of it.
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "Json.h"
+
+namespace spotify {
+
+class Page {
+ public:
+  virtual ~Page() = default;
+  virtual winrt::Windows::UI::Xaml::UIElement Root() = 0;
+  // Called every time the page comes to the front.
+  virtual void OnShown() {}
+  // Called when a full-screen page is put away.
+  virtual void OnHidden() {}
+};
+
+// What is playing, as the core last described it.
+struct NowPlaying {
+  std::wstring uri;
+  std::wstring title;
+  std::wstring artist;
+  std::wstring artistUri;
+  std::wstring album;
+  std::wstring cover;
+  std::wstring coverSmall;
+  double durationMs = 0;
+  double positionMs = 0;
+  // GetTickCount64 when positionMs was last set, for interpolation.
+  unsigned long long positionAt = 0;
+  bool playing = false;
+  bool loading = false;
+  bool shuffle = false;
+  bool repeatContext = false;
+  bool repeatTrack = false;
+  int volume = 65535;
+  std::wstring controller;
+  // The track's serial in the audio stream (core/src/audio.rs), to tell
+  // its sound from the last track's tail.
+  uint32_t serial = 0;
+
+  double CurrentPosition() const;
+
+ private:
+  // The last position read from the player's clock, to carry on from when
+  // it cannot be read for a moment, rather than jump to librespot's.
+  mutable uint32_t heardSerial_ = 0;
+  mutable double heardMs_ = 0;
+  mutable unsigned long long heardAt_ = 0;
+};
+
+class Shell {
+ public:
+  static Shell& Get();
+
+  winrt::Windows::UI::Xaml::UIElement Root() const { return root_; }
+  void Build();
+
+  // Called once the window exists: loads the core and decides between the
+  // sign-in screen and the library.
+  void Start();
+
+  void Push(std::shared_ptr<Page> page);
+  bool Back();
+  void SelectTab(int tab);
+
+  // Opens whatever a row stands for: a playlist, an album, an artist...
+  void Open(std::wstring const& kind, std::wstring const& uri,
+            std::wstring const& title = {});
+
+  void ShowNowPlaying(bool show);
+  // The lyrics of what is playing, over everything else.
+  void ShowLyrics(bool show);
+  // The play/pause button: the output reacts at once, librespot follows.
+  void TogglePlay();
+  void ShowLogin(std::wstring const& message = {});
+  void ShowMain();
+  void ShowOverlay(winrt::Windows::UI::Xaml::UIElement const& element);
+  void HideOverlay(winrt::Windows::UI::Xaml::UIElement const& element);
+  void Toast(std::wstring const& text, int milliseconds = 3500);
+
+  NowPlaying const& Playing() const { return playing_; }
+  // Page-level listeners for playback changes; returns a token.
+  int OnPlayingChanged(std::function<void()> listener);
+  void RemovePlayingListener(int token);
+
+  bool SignedIn() const { return signedIn_; }
+  std::wstring const& Username() const { return username_; }
+
+ private:
+  void BuildMiniPlayer();
+  void BuildTabBar();
+  void ShowTop();
+  void OnCoreEvent(std::wstring const& kind, json::JsonObject const& payload);
+  void NotifyPlaying();
+  void UpdateMiniPlayer();
+  void ApplyStatusBar();
+  // Keeps everything clear of the phone's status bar and navigation bar,
+  // which can come and go (the bar hides on a swipe on some phones).
+  void ApplyVisibleBounds();
+
+  winrt::Windows::UI::Xaml::Controls::Grid root_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Grid mainLayer_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Border content_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Grid overlayLayer_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Grid miniPlayer_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Border miniCover_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::TextBlock miniTitle_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::TextBlock miniArtist_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::TextBlock miniPlayGlyph_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::ProgressBar miniProgress_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::TextBlock toast_{nullptr};
+  winrt::Windows::UI::Xaml::Controls::Border toastBox_{nullptr};
+  winrt::Windows::UI::Xaml::DispatcherTimer toastTimer_{nullptr};
+  winrt::Windows::UI::Xaml::DispatcherTimer tick_{nullptr};
+  std::vector<winrt::Windows::UI::Xaml::Controls::Button> tabButtons_;
+
+  std::vector<std::vector<std::shared_ptr<Page>>> stacks_;
+  int tab_ = 0;
+  std::shared_ptr<Page> loginPage_;
+  std::shared_ptr<Page> nowPlayingPage_;
+  bool nowPlayingShown_ = false;
+  std::shared_ptr<Page> lyricsPage_;
+  bool lyricsShown_ = false;
+  bool signedIn_ = false;
+  bool mainBuilt_ = false;
+  // The account is not Premium: said once per run, not on every reconnect.
+  bool notPremiumShown_ = false;
+  void ShowNotPremium(std::wstring const& product);
+  std::wstring username_;
+  std::wstring lastCover_;
+
+  NowPlaying playing_;
+  // Whether the player's buffer was already dropped since the last pause.
+  bool resetSincePause_ = false;
+  // Said once per run: that there is no voice for the DJ's language.
+  bool toldNoVoice_ = false;
+  std::vector<std::pair<int, std::function<void()>>> listeners_;
+  int nextListener_ = 1;
+};
+
+}  // namespace spotify

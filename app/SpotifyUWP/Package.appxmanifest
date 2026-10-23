@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Spotify client for Windows 10 Mobile (librespot).
+
+  tools/build.sh fills in @VERSION@ and @RESTRICTED@ and writes the result to
+  the package as AppxManifest.xml.
+
+  * uap3:backgroundMediaPlayback keeps the app running while it plays with
+    the screen off or another app in front (the single-process background
+    audio model of 1607 and later).
+  * rescap:codeGeneration is declared only in builds that carry the Gecko
+    sign-in view: Gecko's JIT needs executable memory, which is what the
+    capability grants. Like every restricted capability it installs only on
+    an interop-unlocked phone; builds without Gecko (tools/build.sh
+    no-gecko) need no unlock and sign in with a device code instead.
+-->
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+    xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap uap3 mp rescap">
+
+  <Identity
+      Name="SpotifyUWP"
+      Publisher="@PUBLISHER@"
+      Version="@VERSION@"
+      ProcessorArchitecture="arm" />
+
+  <mp:PhoneIdentity
+      PhoneProductId="6a0f5c0e-3b7d-4d8e-9a55-2f0c4e1b7a31"
+      PhonePublisherId="00000000-0000-0000-0000-000000000000" />
+
+  <Properties>
+    <DisplayName>SpotiUWP</DisplayName>
+    <PublisherDisplayName>Computershik</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 Mobile 1703 (Creators Update) up to the last mobile build. -->
+    <TargetDeviceFamily Name="Windows.Mobile"
+                        MinVersion="10.0.15063.0"
+                        MaxVersionTested="10.0.15254.0" />
+    <TargetDeviceFamily Name="Windows.Universal"
+                        MinVersion="10.0.15063.0"
+                        MaxVersionTested="10.0.15254.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ru-RU" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App"
+                 Executable="SpotifyUWP.exe"
+                 EntryPoint="SpotifyUWP.App">
+      <uap:VisualElements
+          DisplayName="SpotiUWP"
+          Description="SpotiUWP: a Spotify client for Windows 10 Mobile, powered by librespot"
+          BackgroundColor="#1ED760"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+            ShortName="SpotiUWP"
+            Square71x71Logo="Assets\Square71x71Logo.png"
+            Wide310x150Logo="Assets\Wide310x150Logo.png"
+            Square310x310Logo="Assets\Square310x310Logo.png">
+          <!-- The wide tile carries the wordmark already. -->
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1ED760" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- Spotify Connect: other devices on the network reach this one. -->
+    <Capability Name="privateNetworkClientServer" />
+    <!-- Logs are copied to Pictures\Spotify logs on request (Settings). -->
+    <uap:Capability Name="picturesLibrary" />
+    <uap3:Capability Name="backgroundMediaPlayback" />
+@RESTRICTED@
+  </Capabilities>
+</Package>
