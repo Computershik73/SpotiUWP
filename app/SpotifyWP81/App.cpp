@@ -28,6 +28,13 @@ namespace spotify {
 // framework asks the Application for it. No custom XAML types exist here.
 struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataProvider> {
   App() {
+    // The app is drawn dark whatever the phone's theme: the system controls
+    // (text boxes, switches, pickers) must be too. Only possible here, in
+    // the constructor.
+    try {
+      RequestedTheme(ApplicationTheme::Dark);
+    } catch (...) {
+    }
     try {
       const std::wstring localState(
           winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());

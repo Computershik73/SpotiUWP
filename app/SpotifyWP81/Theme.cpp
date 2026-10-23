@@ -25,6 +25,15 @@ void ApplyAccent() {
   try {
     auto resources = Application::Current().Resources();
     const auto green = Accent();
+    // Windows Phone 8.1's controls take their accent from these.
+    resources.Insert(box_value(hstring(L"PhoneAccentColor")), box_value(green));
+    resources.Insert(box_value(hstring(L"PhoneAccentBrush")), Brush(green));
+    // Every 8.1 button template keeps 9.5 view pixels clear above and below
+    // its border, inside the button (a touch target that overhangs). The
+    // icon buttons and the tab bar here are sized by hand, as on Windows 10.
+    resources.Insert(box_value(hstring(L"PhoneTouchTargetOverhang")),
+                     box_value(ThicknessHelper::FromUniformLength(0)));
+    // Windows 10's names for the same, for when this runs there.
     // The colour the system brushes are made of, and the brushes themselves:
     // the built-in styles look up either, depending on the control.
     for (auto const* key : {L"SystemAccentColor", L"SystemAccentColorLight1", L"SystemAccentColorLight2",
@@ -121,6 +130,8 @@ Button IconButton(wchar_t const* glyph, double size, std::function<void()> onCli
   b.Padding(ThicknessHelper::FromUniformLength(10));
   b.MinWidth(44);
   b.MinHeight(44);
+  // Not the phone's own button margins and sizes (8.1: at least 109 x 57.5).
+  b.Margin(ThicknessHelper::FromUniformLength(0));
   b.Click([onClick = std::move(onClick)](auto const&, auto const&) {
     if (onClick) onClick();
   });
@@ -140,6 +151,8 @@ Button PillButton(std::wstring const& text, std::function<void()> onClick,
   b.Padding(ThicknessHelper::FromLengths(12, 12, 12, 12));
   b.HorizontalAlignment(HorizontalAlignment::Stretch);
   b.HorizontalContentAlignment(HorizontalAlignment::Center);
+  b.Margin(ThicknessHelper::FromUniformLength(0));
+  b.MinHeight(0);
   b.Click([onClick = std::move(onClick)](auto const&, auto const&) {
     if (onClick) onClick();
   });

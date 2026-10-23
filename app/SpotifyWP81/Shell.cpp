@@ -260,6 +260,10 @@ void Shell::BuildTabBar() {
     b.Background(t::Brush(ColorHelper::FromArgb(0, 0, 0, 0)));
     b.BorderThickness(ThicknessHelper::FromUniformLength(0));
     b.Padding(ThicknessHelper::FromLengths(0, 6, 0, 4));
+    // An 8.1 button is at least 109 view pixels wide: four would not fit.
+    b.MinWidth(0);
+    b.MinHeight(0);
+    b.Margin(ThicknessHelper::FromUniformLength(0));
     b.Click([this, i](auto const&, auto const&) { SelectTab(i); });
     Grid::SetColumn(b, i);
     bar.Children().Append(b);

@@ -260,6 +260,7 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
         b.Padding(ThicknessHelper::FromLengths(14, 6, 14, 6));
         b.Margin(ThicknessHelper::FromLengths(0, 0, 8, 0));
         b.MinWidth(0);
+        b.MinHeight(0);
         b.Click([weak, id](auto const&, auto const&) {
           auto self = weak.lock();
           if (!self || self->arg_ == id) return;
