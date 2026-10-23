@@ -263,11 +263,11 @@ class SettingsPage : public Page, public std::enable_shared_from_this<SettingsPa
     auto v = Package::Current().Id().Version();
     const std::wstring version = std::to_wstring(v.Major) + L"." + std::to_wstring(v.Minor) + L"." +
                                  std::to_wstring(v.Build) + L"." + std::to_wstring(v.Revision);
-    p.Children().Append(Note(F(L"SpotiUWP — клиент Spotify для Windows 10 Mobile, версия {0}", {version})));
+    p.Children().Append(Note(F(L"SpotiWP — клиент Spotify для Windows Phone, версия {0}", {version})));
     auto author = t::Label(T(L"Разработчик — Computershik"), 17, true);
     author.Margin(ThicknessHelper::FromLengths(0, 12, 0, 0));
     p.Children().Append(author);
-    p.Children().Append(Note(T(L"Разработка, сборка librespot под Windows 10 Mobile и отладка "
+    p.Children().Append(Note(T(L"Разработка, сборка librespot под Windows Phone и отладка "
                              L"на устройстве.")));
     p.Children().Append(Link(T(L"Профиль на 4PDA"), L"https://4pda.to/forum/index.php?showuser=4458524"));
     p.Children().Append(Link(T(L"Telegram-канал @cmplog"), L"https://t.me/cmplog"));

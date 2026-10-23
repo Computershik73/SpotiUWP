@@ -1,21 +1,17 @@
 // LoginPage.cpp -- signing in.
 //
 // Spotify accepts only OAuth from clients like this one (librespot's
-// password login is refused by the servers), so there are two ways in:
-//
-//  * "Войти через Spotify": accounts.spotify.com in the built-in Gecko view
-//    (webview/SignInView), with the PKCE flow in the core. Needs the Gecko
-//    engine in the package.
-//  * "Войти с другого устройства": the device-code flow. The phone shows a
-//    code; the user enters it at spotify.com/pair on a computer or another
-//    phone. Needs nothing on this phone but the network.
+// password login is refused by the servers). The Windows Phone app can
+// also open accounts.spotify.com in a Gecko view; Windows Phone 8.1 has no
+// browser engine that page still works in, so the one way in is the
+// device-code flow: the phone shows a code, and the user enters it at
+// spotify.com/pair on a computer or another phone.
 #include "pch.h"
 
 #include "../Core.h"
 #include "../Log.h"
 #include "../Pages.h"
 #include "../Theme.h"
-#include "../webview/SignInView.h"
 
 using namespace winrt;
 using namespace winrt::Windows::Foundation;
@@ -54,7 +50,7 @@ class LoginPage : public Page, public std::enable_shared_from_this<LoginPage> {
     title.HorizontalAlignment(HorizontalAlignment::Center);
     title.Margin(ThicknessHelper::FromLengths(0, 12, 0, 0));
     p.Children().Append(title);
-    auto subtitle = t::Label(T(L"для Windows 10 Mobile"), 15, false, true);
+    auto subtitle = t::Label(T(L"для Windows Phone"), 15, false, true);
     subtitle.HorizontalAlignment(HorizontalAlignment::Center);
     p.Children().Append(subtitle);
 
@@ -62,20 +58,8 @@ class LoginPage : public Page, public std::enable_shared_from_this<LoginPage> {
     buttons_.Margin(ThicknessHelper::FromLengths(0, 36, 0, 0));
     p.Children().Append(buttons_);
 
-    const bool gecko = webview::Available();
-    auto browser = t::PillButton(T(L"Войти через Spotify"), [this] { SignInWithBrowser(); });
-    browser.IsEnabled(gecko);
-    buttons_.Children().Append(browser);
-    if (!gecko) {
-      auto note = t::Label(T(L"Встроенный браузер не входит в эту сборку."), 12,
-                           false, true);
-      note.TextWrapping(TextWrapping::Wrap);
-      note.Margin(ThicknessHelper::FromLengths(0, 6, 0, 0));
-      buttons_.Children().Append(note);
-    }
     auto device = t::PillButton(T(L"Войти с другого устройства"),
-                                [this] { SignInWithDevice(); }, !gecko);
-    device.Margin(ThicknessHelper::FromLengths(0, 12, 0, 0));
+                                [this] { SignInWithDevice(); }, true);
     buttons_.Children().Append(device);
 
     // The device-code panel, hidden until a code is issued.
@@ -159,21 +143,6 @@ class LoginPage : public Page, public std::enable_shared_from_this<LoginPage> {
     ring_.Visibility(Visibility::Collapsed);
     codePanel_.Visibility(Visibility::Collapsed);
     buttons_.Visibility(Visibility::Visible);
-  }
-
-  void SignInWithBrowser() {
-    if (!Core::Get().Loaded()) return;
-    auto url = Core::Get().OAuthBegin();
-    if (url.empty()) return;
-    Log::Write(L"login: opening accounts.spotify.com in the Gecko view");
-    Busy(T(L"Вход через accounts.spotify.com…"));
-    webview::SignIn(url, [weak = weak_from_this()](bool cancelled) {
-      auto self = weak.lock();
-      if (!self || !cancelled) return;
-      Core::Get().LoginCancel();
-      self->Reset();
-      self->status_.Text(T(L"Вход отменён."));
-    });
   }
 
   void SignInWithDevice() {

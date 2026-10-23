@@ -46,7 +46,7 @@ std::wstring TileXml(std::wstring const& title, std::wstring const& artist,
       cover.empty() ? L"" : L"<image src=\"" + Escape(cover) + L"\" placement=\"background\" hint-overlay=\"40\"/>";
   const std::wstring side =
       cover.empty() ? L"" : L"<subgroup hint-weight=\"40\"><image src=\"" + Escape(cover) + L"\"/></subgroup>";
-  std::wstring xml = L"<tile><visual branding=\"name\" displayName=\"SpotiUWP\">";
+  std::wstring xml = L"<tile><visual branding=\"name\" displayName=\"SpotiWP\">";
   // Small: the cover and nothing else.
   xml += L"<binding template=\"TileSmall\" branding=\"none\">";
   xml += cover.empty() ? L"<text hint-style=\"caption\">" + t + L"</text>"
