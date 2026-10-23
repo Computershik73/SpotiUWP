@@ -26,6 +26,7 @@ SpotiUWP. Нужен Spotify Premium (librespot играет только на �
   Адаптивные плитки Windows 10 на 8.1 не отображаются. Плитку обновляет аудиозадача, так
   что она следует за музыкой и при закрытом приложении.
 - На экране блокировки нет названия альбома: у 8.1 его нет в системных свойствах музыки.
+- **TLS — rustls**, а не SChannel, как в SpotiUWP (см. «TLS» ниже).
 - Значки — из шрифта Segoe UI Symbol (Segoe MDL2 Assets появился в Windows 10); глифы
   сверены с самим шрифтом из прошивки 8.1.
 
@@ -104,6 +105,33 @@ Rust nightly с целью `thumbv7a-uwp-windows-msvchf` из gecko-w10m. Отл
   butterscotch-wp81: `makeappx` на Windows 11 пишет пространство имён b4, которого 8.1 не
   знает), подпись сертификатом `CN=Computershik` (Gecko.pfx из gecko-w10m).
 
+### TLS: rustls вместо SChannel
+
+SChannel Windows Phone 8.1 до серверов Spotify не дотягивается:
+
+- `accounts.spotify.com` (вход по коду) в TLS 1.2 принимает только ECDHE-RSA с AES-GCM
+  или ChaCha20 — проверено клиентом, ограниченным наборами Windows 8.1: рукопожатие
+  отклоняется. Таких наборов в Windows 8.1 нет (их добавили в Windows 10), поэтому IE11 на
+  8.1 тоже не открывает сайты с «современной» конфигурацией TLS.
+- Корневые сертификаты 8.1 зашиты в `crypt32.dll` (по состоянию на 2014 год): DigiCert
+  Global Root CA, Starfield G2, GlobalSign R3 там есть, а **DigiCert Global Root G2 и G3 —
+  нет**. К G2 ведут spclient, login5, clienttoken, apresolve; к G3 — `i.scdn.co` и
+  аудио-CDN Akamai.
+
+Поэтому ядро ходит в сеть через **rustls** с корнями Mozilla (`webpki-roots`): у librespot
+и reqwest включены их rustls-варианты. Криптография rustls — ring, а у ring ассемблер для
+32-битного ARM только в формате ELF, при этом его Rust-код зовёт этот ассемблер на любом
+ARM. `tools/patch-ring.py` (через `prepare-third-party.sh`) делает копию ring, которая
+считает Windows ARM32 архитектурой без ассемблера: переносимый код на Rust и C, как на
+RISC-V или wasm, `OPENSSL_NO_ASM`, без ARM-only исходников. Для трафика приложения (API,
+картинки, аудио на 96–320 кбит/с) этой скорости хватает. `spotifycore.dll` больше не
+импортирует ни `crypt32`, ни `sspicli`. Проверка на ПК:
+`cargo +nightly run --release --example probe_tls --target x86_64-pc-windows-msvc`.
+
+Картинки на экранах грузит сама система (её HTTP-стек — тот же SChannel); недостающие
+корни G2 и G3 для неё ставит манифест (`windows.certificates`, `Certificates\`) в
+хранилище приложения, а то, что система всё же не загрузила, догружает ядро.
+
 ### Что отличается в коде от SpotiUWP
 
 - Нет `Grid.Padding`/`StackPanel.Padding` (появились в Windows 10) — отступы полями или
@@ -160,6 +188,12 @@ Computershik — [профиль на 4PDA](https://4pda.to/forum/index.php?show
 
 ## Что проверено, а что нет
 
+Проверено на ПК (двойник `tools/desktop-preview.sh`, тот же код под x64): приложение
+поднимает аудиозадачу в отдельном процессе, задача загружает ядро и входит по сохранённым
+данным, экраны получают ленту главной, плейлисты и картинки через ядро, трек загружается и
+играет через `BackgroundMediaPlayer` задачи; TLS через rustls доходит до всех хостов
+Spotify (`probe_tls`).
+
 Проверено при сборке: все три бинарника (`SpotifyWP81.exe`, `SpotifyAudio.dll`,
 `spotifycore.dll`) импортируют только то, что есть в System32 и схеме API-сетов
 Windows Phone 8.1 из прошивки; манифест проходит проверку `makeappx` из SDK 8.1; пакет
@@ -167,4 +201,5 @@ Windows Phone 8.1 из прошивки; манифест проходит пр�
 
 **На телефоне пакет ещё не запускался** — ни на 8.1, ни на Windows 10 Mobile. Не проверены
 в первую очередь: активация аудиозадачи из манифеста и её лимит памяти на 8.1 (задача
-пишет его в `audio.log`), TLS через SChannel на 8.1, подмешивание голоса DJ, плитка 8.1.
+пишет его в `audio.log`), переносимый код ring на настоящем ARM32, установка корневых
+сертификатов из манифеста, подмешивание голоса DJ, плитка 8.1.
