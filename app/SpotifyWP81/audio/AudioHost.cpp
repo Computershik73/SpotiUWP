@@ -43,8 +43,11 @@ const wchar_t* const kReplayed[] = {L"session", L"track", L"modes", L"volume", L
 }  // namespace
 
 AudioHost& AudioHost::Get() {
-  static AudioHost instance;
-  return instance;
+  // Never destroyed: the task's process ends without unloading this DLL
+  // cleanly, and releasing players and threads from static destructors
+  // during that would only crash on the way out.
+  static AudioHost* instance = new AudioHost;
+  return *instance;
 }
 
 void AudioHost::Start() {
@@ -63,7 +66,8 @@ void AudioHost::Start() {
     i18n::Init(Settings::Load().language);
   } catch (...) {
   }
-  worker_ = std::thread([this] { Worker(); });
+  // Detached: it ends by itself when the task is cancelled (Stop).
+  std::thread([this] { Worker(); }).detach();
   AudioOutput::Get().Start([this](std::function<void()> fn) { Post(std::move(fn)); });
   BackgroundMediaPlayer::MessageReceivedFromForeground(
       [this](auto const&, MediaPlayerDataReceivedEventArgs const& e) { OnMessage(e.Data()); });

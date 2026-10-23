@@ -55,8 +55,11 @@ struct __declspec(uuid("3c841218-2123-4fc5-9082-2f883f77bdf5")) IMediaPlayer2Abi
 }  // namespace
 
 AudioOutput& AudioOutput::Get() {
-  static AudioOutput instance;
-  return instance;
+  // Never destroyed: the task's process ends without unloading this DLL
+  // cleanly, and releasing players and threads from static destructors
+  // during that would only crash on the way out.
+  static AudioOutput* instance = new AudioOutput;
+  return *instance;
 }
 
 void AudioOutput::CreateSource() {

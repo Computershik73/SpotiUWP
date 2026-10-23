@@ -41,7 +41,6 @@ class AudioHost {
   std::mutex mutex_;
   std::condition_variable wake_;
   std::deque<std::function<void()>> queue_;
-  std::thread worker_;
   bool stopping_ = false;
 
   // Worker-only state.

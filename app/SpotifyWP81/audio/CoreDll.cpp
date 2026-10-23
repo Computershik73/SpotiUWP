@@ -6,8 +6,11 @@
 namespace spotify {
 
 CoreDll& CoreDll::Get() {
-  static CoreDll instance;
-  return instance;
+  // Never destroyed: the task's process ends without unloading this DLL
+  // cleanly, and releasing players and threads from static destructors
+  // during that would only crash on the way out.
+  static CoreDll* instance = new CoreDll;
+  return *instance;
 }
 
 bool CoreDll::Load(std::wstring& error) {
