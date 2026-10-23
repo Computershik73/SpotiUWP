@@ -87,6 +87,7 @@ class Core {
   winrt::event_token listenToken_{};
   winrt::Windows::UI::Core::CoreDispatcher dispatcher_{nullptr};
   winrt::Windows::UI::Xaml::DispatcherTimer retry_{nullptr};
+  winrt::Windows::UI::Xaml::DispatcherTimer watchdog_{nullptr};
   int helloAttempts_ = 0;
   // What the app asked for before the task was ready, sent once it is.
   std::vector<Message> pending_;

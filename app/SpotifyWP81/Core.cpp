@@ -69,6 +69,19 @@ void Core::Connect(std::wstring const& settingsJson) {
     }
     Hello();
   });
+  // While the task plays it reports what is heard twice a second. Silence
+  // for longer means the task is gone (the system ends one that crosses its
+  // memory limit, without a word to the app): hello starts a new one.
+  watchdog_ = winrt::Windows::UI::Xaml::DispatcherTimer();
+  watchdog_.Interval(std::chrono::seconds(5));
+  watchdog_.Tick([this](auto const&, auto const&) {
+    if (ready_ && heardPlaying_ && ::GetTickCount64() - heardAt_ > 8000) {
+      Log::Write(L"core: the audio task stopped reporting while playing, saying hello again");
+      heardPlaying_ = false;
+      Hello();
+    }
+  });
+  watchdog_.Start();
   Hello();
 }
 
