@@ -10,7 +10,9 @@
 # background audio task -- compiled for x64 and linked against the desktop's
 # libraries. Phone-only APIs (the Back key, the status bar) are simply absent
 # here; everything they guard is in a try. Logs: LocalState of the package
-# SpotiWP-Preview (spotify.log, audio.log, spotifycore.log).
+# SpotiWP-Preview (spotify.log, audio.log, spotifycore.log). It connects
+# directly unless a proxy is set in its settings: the PC's system proxy may
+# be a local one, which an app container cannot reach.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tools/env.sh"
@@ -40,8 +42,9 @@ cp "$ROOT/core/target/x86_64-pc-windows-msvc/release/spotifycore.dll" "$STAGE/"
 echo "=== app and audio task (x64) ==="
 CL64="$VS_TOOLS/bin/Hostx64/x64/cl.exe"
 export LIB="$VS_TOOLS/lib/x64;$WINSDK/Lib/10.0.22621.0/ucrt/x64;$WINSDK/Lib/10.0.22621.0/um/x64"
+# SPOTIFY_DESKTOP_PREVIEW: no proxy by default (Settings.cpp).
 DEFS="/DWIN32 /D_WIN32 /DNOMINMAX /DUNICODE /D_UNICODE /DWINAPI_FAMILY=WINAPI_FAMILY_PHONE_APP
-      /D_WIN32_WINNT=0x0603 /DNTDDI_VERSION=0x06030000"
+      /D_WIN32_WINNT=0x0603 /DNTDDI_VERSION=0x06030000 /DSPOTIFY_DESKTOP_PREVIEW"
 CXXFLAGS="/nologo /c /std:c++20 /EHsc /GR- /O2 /MT /utf-8 /bigobj /permissive- $DEFS /I$(W "$APP") /I$(W "$PROJ")"
 COMMON="WinRtActivation.cpp Log.cpp I18n.cpp Settings.cpp CrashProbe.cpp"
 SHELL_SRCS="App.cpp Core.cpp Theme.cpp Shell.cpp

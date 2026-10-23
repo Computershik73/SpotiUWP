@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "AudioOutput.h"
 
+#include <inspectable.h>
 #include <robuffer.h>
 
 #include <winrt/Windows.Media.SpeechSynthesis.h>
@@ -44,6 +45,12 @@ uint32_t Le32(uint8_t const* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (ui
 uint16_t Le16(uint8_t const* p) { return static_cast<uint16_t>(p[0] | (p[1] << 8)); }
 
 CoreDll& Core() { return CoreDll::Get(); }
+
+// Windows 10's IMediaPlayer2, by hand: the Windows Phone 8.1 metadata this is
+// built against does not have it. Only its first method is used.
+struct __declspec(uuid("3c841218-2123-4fc5-9082-2f883f77bdf5")) IMediaPlayer2Abi : ::IInspectable {
+  virtual HRESULT __stdcall get_SystemMediaTransportControls(void** value) = 0;
+};
 
 }  // namespace
 
@@ -147,6 +154,9 @@ void AudioOutput::Start(Post post) {
         return;
       }
       const auto previous = static_cast<MediaPlayerState>(lastState_.exchange(static_cast<int>(state)));
+      static const wchar_t* const kNames[] = {L"closed", L"opening", L"buffering", L"playing", L"paused", L"stopped"};
+      const int index = static_cast<int>(state);
+      Log::Write(std::wstring(L"audio: player ") + (index >= 0 && index < 6 ? kNames[index] : L"?"));
       if (state == MediaPlayerState::Paused && previous == MediaPlayerState::Playing && wantPlaying_) {
         Log::Write(L"audio: the system paused playback, pausing librespot");
         wantPlaying_ = false;
@@ -425,12 +435,23 @@ void AudioOutput::ApplyVolume() {
 
 void AudioOutput::WireTransportControls() {
   try {
-    // In the audio task, the view's controls are the system's: the lock
-    // screen and the volume flyout.
+    // In a Windows Phone 8.1 audio task, the view's controls are the
+    // system's: the lock screen and the volume flyout.
     smtc_ = SystemMediaTransportControls::GetForCurrentView();
   } catch (hresult_error const& e) {
-    Log::Write(L"audio: no system media controls", std::wstring(e.message()));
-    return;
+    // Windows 10 runs the task with no view at all, and the controls belong
+    // to the player (MediaPlayer.SystemMediaTransportControls).
+    if (auto player2 = player_.try_as<IMediaPlayer2Abi>()) {
+      void* raw = nullptr;
+      if (SUCCEEDED(player2->get_SystemMediaTransportControls(&raw)) && raw) {
+        smtc_ = SystemMediaTransportControls{raw, take_ownership_from_abi};
+        Log::Write(L"audio: the media controls are the player's (Windows 10)");
+      }
+    }
+    if (!smtc_) {
+      Log::Write(L"audio: no system media controls", std::wstring(e.message()));
+      return;
+    }
   }
   smtc_.IsEnabled(true);
   smtc_.IsPlayEnabled(true);

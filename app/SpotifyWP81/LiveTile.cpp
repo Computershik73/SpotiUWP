@@ -72,6 +72,19 @@ std::wstring TileXml(std::wstring const& title, std::wstring const& artist,
 
 std::wstring gShown;
 
+// Does `fn` with the tile of this app's one Application. From the audio task,
+// whose process is the system's media host, "the current application" may
+// not be known (Windows 10 answers "element not found"): then again by the
+// manifest's Id for it.
+template <typename F>
+void WithTile(F const& fn) {
+  try {
+    fn(TileUpdateManager::CreateTileUpdaterForApplication());
+  } catch (hresult_error const&) {
+    fn(TileUpdateManager::CreateTileUpdaterForApplication(L"App"));
+  }
+}
+
 }  // namespace
 
 void ShowTrack(std::wstring const& title, std::wstring const& artist,
@@ -82,9 +95,10 @@ void ShowTrack(std::wstring const& title, std::wstring const& artist,
   try {
     XmlDocument doc;
     doc.LoadXml(TileXml(title, artist, album, cover));
-    auto updater = TileUpdateManager::CreateTileUpdaterForApplication();
-    updater.EnableNotificationQueue(false);
-    updater.Update(TileNotification(doc));
+    WithTile([&](TileUpdater const& updater) {
+      updater.EnableNotificationQueue(false);
+      updater.Update(TileNotification(doc));
+    });
     gShown = key;
   } catch (hresult_error const& e) {
     Log::Write(L"tile: could not show the track", std::wstring(e.message()));
@@ -94,7 +108,7 @@ void ShowTrack(std::wstring const& title, std::wstring const& artist,
 void Clear() {
   gShown.clear();
   try {
-    TileUpdateManager::CreateTileUpdaterForApplication().Clear();
+    WithTile([](TileUpdater const& updater) { updater.Clear(); });
   } catch (hresult_error const&) {
   }
 }

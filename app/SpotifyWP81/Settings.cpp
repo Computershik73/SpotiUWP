@@ -43,7 +43,14 @@ Settings Settings::Load() {
   s.gapless = Read<bool>(c, L"gapless", true);
   s.cacheMb = Read<int32_t>(c, L"cacheMb", 256);
   s.verboseLog = Read<bool>(c, L"verboseLog", false);
+#ifdef SPOTIFY_DESKTOP_PREVIEW
+  // On a PC the system's proxy may be a local one (127.0.0.1), which an app
+  // container cannot reach; the desktop preview goes direct unless told
+  // otherwise.
+  s.proxy = std::wstring(Read<hstring>(c, L"proxy", hstring(L"direct")));
+#else
   s.proxy = std::wstring(Read<hstring>(c, L"proxy", hstring()));
+#endif
   s.djVoice = Read<bool>(c, L"djVoice", true);
   s.offline = Read<bool>(c, L"offline", false);
   s.language = std::wstring(Read<hstring>(c, L"language", hstring()));

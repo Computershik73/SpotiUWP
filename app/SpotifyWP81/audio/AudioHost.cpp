@@ -256,6 +256,13 @@ void AudioHost::OnCoreEvent(std::string const& kindUtf8, uint32_t id, std::strin
   }
   if (kind == L"session") {
     const auto state = Str(p, L"state");
+    // A session is running (or retrying by itself) after a device-code
+    // sign-in too: the next hello must not start another one, which would
+    // tear this one down (the core's start_session) and stop the music.
+    if (state == L"connecting" || state == L"reconnecting" || state == L"connected" ||
+        state == L"offline" || state == L"not_premium") {
+      loginStarted_ = true;
+    }
     if (state == L"logged_out") {
       loginStarted_ = false;
       playingUri_.clear();
@@ -284,6 +291,7 @@ void AudioHost::OnCoreEvent(std::string const& kindUtf8, uint32_t id, std::strin
     tile::ShowTrack(Str(p, L"title"), Str(p, L"artist"), Str(p, L"album"), coverSmall);
   } else if (kind == L"state") {
     const auto state = Str(p, L"state");
+    Log::Write(L"task: librespot " + state);
     if (state == L"loading" && !Bool(p, L"continues") && !resetSincePause_) {
       resetSincePause_ = true;
       audio.Reset();
