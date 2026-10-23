@@ -58,7 +58,7 @@ std::shared_ptr<TileGrid> TileGrid::Create(int maxRows, Style style) {
 
 TileGrid::TileGrid(int maxRows, Style style) : maxRows_(maxRows), style_(style) {
   root_ = Grid();
-  // Grid.ColumnSpacing arrived in 1809; on 1703 the gaps are tile margins,
+  // Grid.ColumnSpacing arrived in Windows 10 1809; here the gaps are tile margins,
   // half a gap each side, with the grid's own margin short by as much.
   root_.Margin(ThicknessHelper::FromLengths(kSidePadding - kGap / 2, 4, kSidePadding - kGap / 2, 0));
 }
@@ -229,7 +229,7 @@ FrameworkElement TileGrid::MakeTile(JsonObject const& item, size_t index) {
   FrameworkElement shown{nullptr};
   if (kind == L"artist") {
     // Round, as artists are in every Spotify client. An ellipse filled with
-    // the picture: Border's corner radius does not clip its child on 1703.
+    // the picture: Border's corner radius does not clip its child (8.1, 1703).
     Windows::UI::Xaml::Shapes::Ellipse round;
     if (bmp) {
       ImageBrush brush;

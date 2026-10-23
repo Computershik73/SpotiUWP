@@ -186,7 +186,7 @@ class NowPlayingPage : public Page {
 
     // No volume slider: the phone's volume keys are the volume. Spotify
     // Connect's volume, set from another device, is applied to the output
-    // (AudioOutput::SetVolume).
+    // by the audio task (audio/AudioOutput.cpp, SetVolume).
     controller_ = t::Label(L"", 12, false, true);
     controller_.HorizontalAlignment(HorizontalAlignment::Center);
     controller_.Margin(ThicknessHelper::FromLengths(0, 0, 0, 0));

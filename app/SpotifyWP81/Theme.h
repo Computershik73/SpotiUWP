@@ -73,7 +73,7 @@ Button PillButton(std::wstring const& text, std::function<void()> onClick,
 // An image from a URL, decoded at `pixels` view pixels across to keep the
 // memory of a long list down. Falls back to a music-note placeholder.
 // round: a circle, for artists (an ellipse filled with the picture, since
-// Border's corner radius does not clip on 1703).
+// Border's corner radius does not clip on 8.1 or 1703).
 FrameworkElement Cover(std::wstring const& url, double size, bool round = false,
                        std::wstring const& fallback = L"");
 
