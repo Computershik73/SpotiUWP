@@ -84,7 +84,7 @@ SolidColorBrush TextDimBrush() {
 }
 
 FontFamily Icons() {
-  static FontFamily f(L"Segoe MDL2 Assets");
+  static FontFamily f(L"Segoe UI Symbol");
   return f;
 }
 

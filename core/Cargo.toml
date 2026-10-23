@@ -2,7 +2,7 @@
 name = "spotifycore"
 version = "0.1.0"
 edition = "2024"
-description = "librespot wrapped behind a C ABI for the Windows 10 Mobile Spotify client"
+description = "librespot wrapped behind a C ABI for the Windows Phone 8.1 Spotify client"
 license = "GPL-3.0-only"
 publish = false
 

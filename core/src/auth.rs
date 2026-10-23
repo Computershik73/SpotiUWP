@@ -7,10 +7,11 @@
 //! work is OAuth, in two forms, both implemented here:
 //!
 //! * Authorization code with PKCE. The user signs in on accounts.spotify.com
-//!   in a browser -- here the built-in Gecko view -- which is then redirected
-//!   to `http://127.0.0.1:8898/login?code=...`. The shell catches that
-//!   navigation (see app/SpotifyUWP/webview) and hands the URL back to
-//!   [`PkceFlow::finish`]. librespot's `OAuthClient` cannot be used for this
+//!   in a browser -- in the Windows 10 Mobile app, its built-in Gecko view --
+//!   which is then redirected to `http://127.0.0.1:8898/login?code=...`. The
+//!   shell catches that navigation and hands the URL back to
+//!   [`PkceFlow::finish`]. (The Windows Phone 8.1 app has no browser engine
+//!   accounts.spotify.com still works in, and signs in by device code only.) librespot's `OAuthClient` cannot be used for this
 //!   directly: it only prints the authorization URL and insists on receiving
 //!   the redirect itself, on a socket or on stdin.
 //!

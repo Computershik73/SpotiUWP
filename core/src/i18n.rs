@@ -3,7 +3,7 @@
 //! The screens the core builds carry a few words of their own ("Любимые
 //! треки", "3 трека", "5 мин назад"...). They are written in Russian in the
 //! code and looked up in the same per-language tables the shell uses
-//! (app/SpotifyUWP/Strings/<code>.json, keyed by the Russian text), built into
+//! (app/SpotifyWP81/Strings/<code>.json, keyed by the Russian text), built into
 //! the core here. A word missing from a table falls back to English, then to
 //! the Russian itself. The language is the shell's choice, sent in the
 //! settings -- the phone's display language unless the user picked another.
@@ -16,17 +16,17 @@ use parking_lot::RwLock;
 static LANGUAGE: RwLock<String> = RwLock::new(String::new());
 
 const TABLES: &[(&str, &str)] = &[
-    ("en", include_str!("../../app/SpotifyUWP/Strings/en.json")),
-    ("uk", include_str!("../../app/SpotifyUWP/Strings/uk.json")),
-    ("es", include_str!("../../app/SpotifyUWP/Strings/es.json")),
-    ("pt", include_str!("../../app/SpotifyUWP/Strings/pt.json")),
-    ("de", include_str!("../../app/SpotifyUWP/Strings/de.json")),
-    ("fr", include_str!("../../app/SpotifyUWP/Strings/fr.json")),
-    ("it", include_str!("../../app/SpotifyUWP/Strings/it.json")),
-    ("pl", include_str!("../../app/SpotifyUWP/Strings/pl.json")),
-    ("tr", include_str!("../../app/SpotifyUWP/Strings/tr.json")),
-    ("zh", include_str!("../../app/SpotifyUWP/Strings/zh-Hans.json")),
-    ("ja", include_str!("../../app/SpotifyUWP/Strings/ja.json")),
+    ("en", include_str!("../../app/SpotifyWP81/Strings/en.json")),
+    ("uk", include_str!("../../app/SpotifyWP81/Strings/uk.json")),
+    ("es", include_str!("../../app/SpotifyWP81/Strings/es.json")),
+    ("pt", include_str!("../../app/SpotifyWP81/Strings/pt.json")),
+    ("de", include_str!("../../app/SpotifyWP81/Strings/de.json")),
+    ("fr", include_str!("../../app/SpotifyWP81/Strings/fr.json")),
+    ("it", include_str!("../../app/SpotifyWP81/Strings/it.json")),
+    ("pl", include_str!("../../app/SpotifyWP81/Strings/pl.json")),
+    ("tr", include_str!("../../app/SpotifyWP81/Strings/tr.json")),
+    ("zh", include_str!("../../app/SpotifyWP81/Strings/zh-Hans.json")),
+    ("ja", include_str!("../../app/SpotifyWP81/Strings/ja.json")),
 ];
 
 fn tables() -> &'static HashMap<&'static str, HashMap<String, String>> {

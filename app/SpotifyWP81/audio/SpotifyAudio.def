@@ -1,0 +1,4 @@
+LIBRARY SpotifyAudio
+EXPORTS
+    DllGetActivationFactory PRIVATE
+    DllCanUnloadNow PRIVATE

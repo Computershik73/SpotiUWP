@@ -60,7 +60,7 @@ class LyricsPage : public Page, public std::enable_shared_from_this<LyricsPage> 
     scroll_ = ScrollViewer();
     scroll_.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
     lines_ = StackPanel();
-    lines_.Padding(ThicknessHelper::FromLengths(24, 16, 24, 48));
+    lines_.Margin(ThicknessHelper::FromLengths(24, 16, 24, 48));
     scroll_.Content(lines_);
     Grid::SetRow(scroll_, 1);
     root_.Children().Append(scroll_);

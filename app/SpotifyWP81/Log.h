@@ -1,8 +1,10 @@
 // Log.h -- the shell's diagnostic log, after gecko-w10m's client/Log.
 //
-// A phone has no debugger attached, so every line goes to spotify.log in
+// A phone has no debugger attached, so every line goes to a file in
 // LocalState (flushed at once, since the process can die at any moment) and
-// to OutputDebugString. The Rust core keeps its own spotifycore.log beside it.
+// to OutputDebugString: spotify.log for the app, audio.log for its audio
+// task, which runs in a process of its own. The Rust core, in the task,
+// keeps its own spotifycore.log beside them.
 #pragma once
 
 #include <string>
@@ -12,7 +14,7 @@ namespace spotify {
 
 class Log {
  public:
-  static void Init(std::wstring_view localStatePath);
+  static void Init(std::wstring_view localStatePath, std::wstring_view fileName = L"spotify.log");
   static void Write(std::wstring_view line);
   static void Write(std::wstring_view label, std::wstring_view value);
   static void WriteNum(std::wstring_view label, long long value);
@@ -22,7 +24,7 @@ class Log {
   static void WriteFromFault(std::wstring_view line);
   static void FlushFromFault();
   static std::wstring Path();
-  // Copies both logs into Pictures\Spotify logs, which every phone shows over
+  // Copies the logs into Pictures\Spotify logs, which every phone shows over
   // USB even when the Device Portal cannot browse LocalState. Blocking.
   static void Mirror();
   // A marker in LocalState is there while the app runs and gone while it is

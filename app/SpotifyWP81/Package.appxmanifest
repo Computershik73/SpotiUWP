@@ -1,52 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Spotify client for Windows 10 Mobile (librespot).
+  Spotify client for Windows Phone 8.1 (librespot). Installs on Windows 10
+  Mobile too, beside the Windows 10 Mobile app (SpotiUWP): its own identity
+  and PhoneProductId.
 
-  tools/build.sh fills in @VERSION@ and @RESTRICTED@ and writes the result to
-  the package as AppxManifest.xml.
+  tools/build.sh fills in @VERSION@ and @PUBLISHER@ and writes the result to
+  the package as AppxManifest.xml. Laid out like the manifests Visual Studio
+  2013 writes for Windows Phone 8.1 apps (appx 2010 + m3 2014 + phone 2014).
 
-  * uap3:backgroundMediaPlayback keeps the app running while it plays with
-    the screen off or another app in front (the single-process background
-    audio model of 1607 and later).
-  * rescap:codeGeneration is declared only in builds that carry the Gecko
-    sign-in view: Gecko's JIT needs executable memory, which is what the
-    capability grants. Like every restricted capability it installs only on
-    an interop-unlocked phone; builds without Gecko (tools/build.sh
-    no-gecko) need no unlock and sign in with a device code instead.
+  * The background audio task (Task Type="audio") is what keeps the music
+    playing with the screen off and the app closed. The phone runs it in a
+    process of its own and activates its class, SpotifyWP81.AudioTask, from
+    SpotifyAudio.dll, the in-process server registered at the end.
+  * privateNetworkClientServer: Spotify Connect, other devices on the network
+    reach this one.
+  * picturesLibrary: the logs are copied to Pictures\Spotify logs on request
+    (Settings) and after a crash.
 -->
 <Package
-    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-    xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
-    xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
-    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-    IgnorableNamespaces="uap uap3 mp rescap">
+    xmlns="http://schemas.microsoft.com/appx/2010/manifest"
+    xmlns:m3="http://schemas.microsoft.com/appx/2014/manifest"
+    xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
 
   <Identity
-      Name="SpotifyUWP"
+      Name="SpotiWP"
       Publisher="@PUBLISHER@"
       Version="@VERSION@"
       ProcessorArchitecture="arm" />
 
   <mp:PhoneIdentity
-      PhoneProductId="6a0f5c0e-3b7d-4d8e-9a55-2f0c4e1b7a31"
+      PhoneProductId="cbda0509-1880-4c63-901a-801b43e85fbe"
       PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
-    <DisplayName>SpotiUWP</DisplayName>
+    <DisplayName>SpotiWP</DisplayName>
     <PublisherDisplayName>Computershik</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
-  <Dependencies>
-    <!-- Windows 10 Mobile 1703 (Creators Update) up to the last mobile build. -->
-    <TargetDeviceFamily Name="Windows.Mobile"
-                        MinVersion="10.0.15063.0"
-                        MaxVersionTested="10.0.15254.0" />
-    <TargetDeviceFamily Name="Windows.Universal"
-                        MinVersion="10.0.15063.0"
-                        MaxVersionTested="10.0.15254.0" />
-  </Dependencies>
+  <Prerequisites>
+    <OSMinVersion>6.3.1</OSMinVersion>
+    <OSMaxVersionTested>6.3.1</OSMaxVersionTested>
+  </Prerequisites>
 
   <Resources>
     <Resource Language="ru-RU" />
@@ -54,38 +49,47 @@
   </Resources>
 
   <Applications>
-    <Application Id="App"
-                 Executable="SpotifyUWP.exe"
-                 EntryPoint="SpotifyUWP.App">
-      <uap:VisualElements
-          DisplayName="SpotiUWP"
-          Description="SpotiUWP: a Spotify client for Windows 10 Mobile, powered by librespot"
+    <Application Id="App" Executable="SpotifyWP81.exe" EntryPoint="SpotifyWP81.App">
+      <m3:VisualElements
+          DisplayName="SpotiWP"
+          Description="SpotiWP: a Spotify client for Windows Phone, powered by librespot"
+          ForegroundText="light"
           BackgroundColor="#1ED760"
           Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png">
-        <uap:DefaultTile
-            ShortName="SpotiUWP"
+        <m3:DefaultTile
+            ShortName="SpotiWP"
             Square71x71Logo="Assets\Square71x71Logo.png"
-            Wide310x150Logo="Assets\Wide310x150Logo.png"
-            Square310x310Logo="Assets\Square310x310Logo.png">
+            Wide310x150Logo="Assets\Wide310x150Logo.png">
           <!-- The wide tile carries the wordmark already. -->
-          <uap:ShowNameOnTiles>
-            <uap:ShowOn Tile="square150x150Logo" />
-            <uap:ShowOn Tile="square310x310Logo" />
-          </uap:ShowNameOnTiles>
-        </uap:DefaultTile>
-        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1ED760" />
-      </uap:VisualElements>
+          <m3:ShowNameOnTiles>
+            <m3:ShowOn Tile="square150x150Logo" />
+          </m3:ShowNameOnTiles>
+        </m3:DefaultTile>
+        <m3:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1ED760" />
+      </m3:VisualElements>
+      <Extensions>
+        <Extension Category="windows.backgroundTasks" EntryPoint="SpotifyWP81.AudioTask">
+          <BackgroundTasks>
+            <Task Type="audio" />
+          </BackgroundTasks>
+        </Extension>
+      </Extensions>
     </Application>
   </Applications>
 
   <Capabilities>
-    <Capability Name="internetClient" />
-    <!-- Spotify Connect: other devices on the network reach this one. -->
+    <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
-    <!-- Logs are copied to Pictures\Spotify logs on request (Settings). -->
-    <uap:Capability Name="picturesLibrary" />
-    <uap3:Capability Name="backgroundMediaPlayback" />
-@RESTRICTED@
+    <Capability Name="picturesLibrary" />
   </Capabilities>
+
+  <Extensions>
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>SpotifyAudio.dll</Path>
+        <ActivatableClass ActivatableClassId="SpotifyWP81.AudioTask" ThreadingModel="both" />
+      </InProcessServer>
+    </Extension>
+  </Extensions>
 </Package>

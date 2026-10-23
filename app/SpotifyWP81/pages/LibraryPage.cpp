@@ -39,17 +39,19 @@ class LibraryPage : public Page {
     const Entry entries[] = {
         {t::glyph::HeartFill, T(L"Любимые треки"), L"liked"},
         {t::glyph::Music, T(L"Плейлисты"), L"playlists"},
-        {L"", T(L"Альбомы"), L"albums"},
-        {L"", T(L"Исполнители"), L"artists"},
-        {L"", T(L"Подкасты"), L"shows"},
+        // Segoe UI Symbol: a disc, a person, a microphone, a clock, a download.
+        {L"\U0001F4BF", T(L"Альбомы"), L"albums"},
+        {L"\uE13D", T(L"Исполнители"), L"artists"},
+        {L"\uE1D6", T(L"Подкасты"), L"shows"},
         {t::glyph::Music, T(L"Слушать позже"), L"later"},
-        {L"", T(L"Недавно прослушанные"), L"recent"},
+        {L"\uE121", T(L"Недавно прослушанные"), L"recent"},
         // Plays with no connection at all (core/src/offline.rs).
-        {L"\xE896", T(L"Без интернета"), L"offline"},
+        {L"\uE118", T(L"Без интернета"), L"offline"},
     };
     for (auto const& e : entries) {
       Grid row;
-      row.Padding(ThicknessHelper::FromLengths(16, 14, 16, 14));
+      // A list item: its container takes the taps around the margin.
+      row.Margin(ThicknessHelper::FromLengths(16, 14, 16, 14));
       ColumnDefinition c0, c1;
       c0.Width(GridLengthHelper::FromPixels(40));
       c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));

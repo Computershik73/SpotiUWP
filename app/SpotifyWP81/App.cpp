@@ -1,5 +1,6 @@
-// App.cpp -- the UWP entry point (C++/WinRT, no XAML markup compiler), in
-// the shape gecko-w10m's shell proved on Windows 10 Mobile.
+// App.cpp -- the app's entry point (C++/WinRT over Windows Phone 8.1's own
+// metadata, no XAML markup compiler), in the shape gecko-w10m's shell
+// proved on Windows 10 Mobile.
 #include "pch.h"
 
 #include <winrt/Windows.UI.Xaml.Interop.h>
@@ -31,9 +32,8 @@ struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataPr
       const std::wstring localState(
           winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());
       Log::Init(localState);
-      // Faults are written to the log before the process goes; the rest of
-      // what gecko-w10m's probes do is for the sign-in view's engine.
-      probe::InstallProcessProbes(localState);
+      // Faults are written to the log before the process goes.
+      probe::InstallProcessProbes();
       auto v = Package::Current().Id().Version();
       Log::Write(L"app: starting, version " + std::to_wstring(v.Major) + L"." +
                  std::to_wstring(v.Minor) + L"." + std::to_wstring(v.Build) + L"." +
@@ -96,18 +96,9 @@ struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataPr
       Resuming([](auto const&, auto const&) {
         Log::Write(L"app: resuming");
         Log::MarkRunning(true);
-      });
-    } catch (hresult_error const&) {
-    }
-    try {
-      // With backgroundMediaPlayback the app keeps running behind the lock
-      // screen while it plays; these say when that happens.
-      CoreApplication::EnteredBackground([](auto const&, auto const&) {
-        Log::Write(L"app: in the background");
-        Core::Get().FlushLog();
-      });
-      CoreApplication::LeavingBackground([](auto const&, auto const&) {
-        Log::Write(L"app: back in the foreground");
+        // The audio task went on without the app (or was ended): it plays
+        // back where things stand.
+        Core::Get().Reconnect();
       });
     } catch (hresult_error const&) {
     }

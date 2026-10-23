@@ -1,6 +1,6 @@
 // Shell.h -- the app's frame: a stack of pages per tab, the mini player and
-// the tab bar, plus the full-screen layers (sign-in, now playing, the Gecko
-// sign-in view) that go over all of it.
+// the tab bar, plus the full-screen layers (sign-in, now playing, lyrics)
+// that go over all of it.
 #pragma once
 
 #include <functional>
@@ -60,11 +60,12 @@ class Shell {
  public:
   static Shell& Get();
 
-  winrt::Windows::UI::Xaml::UIElement Root() const { return root_; }
+  winrt::Windows::UI::Xaml::UIElement Root() const { return frame_; }
   void Build();
 
-  // Called once the window exists: loads the core and decides between the
-  // sign-in screen and the library.
+  // Called once the window exists: starts the audio task, where the core
+  // runs, and decides between the sign-in screen and the library once it
+  // answers.
   void Start();
 
   void Push(std::shared_ptr<Page> page);
@@ -99,6 +100,7 @@ class Shell {
   void BuildTabBar();
   void ShowTop();
   void OnCoreEvent(std::wstring const& kind, json::JsonObject const& payload);
+  void OnReady(json::JsonObject const& payload);
   void NotifyPlaying();
   void UpdateMiniPlayer();
   void ApplyStatusBar();
@@ -106,7 +108,13 @@ class Shell {
   // which can come and go (the bar hides on a swipe on some phones).
   void ApplyVisibleBounds();
 
+  // The window's content: padded clear of the status bar and navigation bar
+  // (a Grid has no padding on Windows Phone 8.1), around root_.
+  winrt::Windows::UI::Xaml::Controls::Border frame_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Grid root_{nullptr};
+  // Shown until the audio task answers.
+  winrt::Windows::UI::Xaml::Controls::ProgressRing waiting_{nullptr};
+  bool ready_ = false;
   winrt::Windows::UI::Xaml::Controls::Grid mainLayer_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Border content_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Grid overlayLayer_{nullptr};
@@ -138,10 +146,6 @@ class Shell {
   std::wstring lastCover_;
 
   NowPlaying playing_;
-  // Whether the player's buffer was already dropped since the last pause.
-  bool resetSincePause_ = false;
-  // Said once per run: that there is no voice for the DJ's language.
-  bool toldNoVoice_ = false;
   std::vector<std::pair<int, std::function<void()>>> listeners_;
   int nextListener_ = 1;
 };

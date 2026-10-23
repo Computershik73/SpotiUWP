@@ -35,32 +35,28 @@ SolidColorBrush AccentBrush();
 SolidColorBrush TextBrush();
 SolidColorBrush TextDimBrush();
 
-FontFamily Icons();  // Segoe MDL2 Assets
+FontFamily Icons();  // Segoe UI Symbol
 
-// Glyphs from Segoe MDL2 Assets.
+// Glyphs from Segoe UI Symbol, the icon font Windows Phone 8.1 has (Segoe
+// MDL2 Assets came with Windows 10): its app-bar symbols, and the hearts from
+// Unicode's card suits.
 namespace glyph {
-inline constexpr wchar_t Home[] = L"";
-inline constexpr wchar_t Search[] = L"";
-inline constexpr wchar_t Library[] = L"";
-inline constexpr wchar_t Settings[] = L"";
-inline constexpr wchar_t Play[] = L"";
-inline constexpr wchar_t Pause[] = L"";
-inline constexpr wchar_t Next[] = L"";
-inline constexpr wchar_t Previous[] = L"";
-inline constexpr wchar_t Shuffle[] = L"";
-inline constexpr wchar_t Repeat[] = L"";
-inline constexpr wchar_t RepeatOne[] = L"";
-inline constexpr wchar_t Back[] = L"";
-inline constexpr wchar_t Close[] = L"";
-inline constexpr wchar_t Volume[] = L"";
-inline constexpr wchar_t Heart[] = L"";
-inline constexpr wchar_t HeartFill[] = L"";
-inline constexpr wchar_t More[] = L"";
-inline constexpr wchar_t Music[] = L"";
-inline constexpr wchar_t Down[] = L"";
-inline constexpr wchar_t Devices[] = L"";
-inline constexpr wchar_t Globe[] = L"";
-inline constexpr wchar_t Phone[] = L"";
+inline constexpr wchar_t Home[] = L"";
+inline constexpr wchar_t Search[] = L"";
+inline constexpr wchar_t Library[] = L"";
+inline constexpr wchar_t Settings[] = L"";
+inline constexpr wchar_t Play[] = L"";
+inline constexpr wchar_t Pause[] = L"";
+inline constexpr wchar_t Next[] = L"";
+inline constexpr wchar_t Previous[] = L"";
+inline constexpr wchar_t Shuffle[] = L"";
+inline constexpr wchar_t Repeat[] = L"";
+inline constexpr wchar_t RepeatOne[] = L"";
+inline constexpr wchar_t Back[] = L"";
+inline constexpr wchar_t Heart[] = L"♡";
+inline constexpr wchar_t HeartFill[] = L"♥";
+inline constexpr wchar_t Music[] = L"";
+inline constexpr wchar_t Down[] = L"";
 }  // namespace glyph
 
 TextBlock Label(std::wstring const& text, double size = 15,

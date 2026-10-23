@@ -64,12 +64,12 @@ std::string Narrow(std::wstring_view s) {
   return out;
 }
 
-void Log::Init(std::wstring_view localStatePath) {
+void Log::Init(std::wstring_view localStatePath, std::wstring_view fileName) {
   std::lock_guard<std::mutex> lock(g_mutex);
   if (g_file != INVALID_HANDLE_VALUE) return;
   g_dir.assign(localStatePath);
   if (!g_dir.empty() && g_dir.back() != L'\\') g_dir += L'\\';
-  g_path = g_dir + L"spotify.log";
+  g_path = g_dir + std::wstring(fileName);
   g_lastRunCrashed =
       ::GetFileAttributesW((g_dir + L"running").c_str()) != INVALID_FILE_ATTRIBUTES;
 
@@ -173,10 +173,8 @@ void Log::Mirror() {
                       .CreateFolderAsync(L"Spotify logs",
                                          CreationCollisionOption::OpenIfExists)
                       .get();
-    const wchar_t* names[] = {L"spotify.log", L"spotify.log.old",
-                              L"spotifycore.log", L"spotifycore.log.1",
-                              L"gecko\\gecko-notes.log",
-                              L"gecko\\gecko-stderr.log"};
+    const wchar_t* names[] = {L"spotify.log",   L"spotify.log.old", L"audio.log",
+                              L"audio.log.old", L"spotifycore.log", L"spotifycore.log.1"};
     int copied = 0;
     for (const wchar_t* name : names) {
       const std::wstring full = g_dir + name;

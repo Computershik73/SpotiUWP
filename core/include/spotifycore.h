@@ -1,5 +1,5 @@
 /* spotifycore.h -- the C interface of spotifycore.dll (librespot for
- * Windows 10 Mobile). See core/src/lib.rs for the full contract.
+ * Windows Phone 8.1). See core/src/lib.rs for the full contract.
  *
  * Strings are NUL-terminated UTF-8. Calls that touch the network return at
  * once; their results arrive through the event callback, on a thread of the

@@ -62,7 +62,7 @@ class SettingsPage : public Page, public std::enable_shared_from_this<SettingsPa
     ScrollViewer scroll;
     Grid::SetRow(scroll, 1);
     StackPanel p;
-    p.Padding(ThicknessHelper::FromLengths(16, 0, 16, 24));
+    p.Margin(ThicknessHelper::FromLengths(16, 0, 16, 24));
     scroll.Content(p);
     root_.Children().Append(scroll);
 

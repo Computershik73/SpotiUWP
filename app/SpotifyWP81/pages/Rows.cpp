@@ -25,9 +25,14 @@ FrameworkElement MakeRow(JsonObject const& item, bool showCover) {
     return h;
   }
 
+  // A Grid has no padding on Windows Phone 8.1: the outer one is the row
+  // that takes the taps and lights up, the inner one keeps its distance from
+  // the edges by its margin.
+  Grid outer;
+  outer.Background(t::Brush(ColorHelper::FromArgb(0, 0, 0, 0)));
   Grid row;
-  row.Padding(ThicknessHelper::FromLengths(16, 6, 12, 6));
-  row.Background(t::Brush(ColorHelper::FromArgb(0, 0, 0, 0)));
+  row.Margin(ThicknessHelper::FromLengths(16, 6, 12, 6));
+  outer.Children().Append(row);
   ColumnDefinition c0, c1, c2;
   c0.Width(GridLengthHelper::Auto());
   c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
@@ -77,12 +82,12 @@ FrameworkElement MakeRow(JsonObject const& item, bool showCover) {
     Grid::SetColumn(d, 2);
     row.Children().Append(d);
   } else if (kind != L"track" && kind != L"episode") {
-    auto chevron = t::Glyph(L"", 12, true);
+    auto chevron = t::Glyph(L"\uE097", 12, true);  // Segoe UI Symbol: a thin chevron
     chevron.Margin(ThicknessHelper::FromLengths(8, 0, 0, 0));
     Grid::SetColumn(chevron, 2);
     row.Children().Append(chevron);
   }
-  return row;
+  return outer;
 }
 
 void ActivateRow(RowSet const& rows, size_t index) {
@@ -116,9 +121,8 @@ void ActivateRow(RowSet const& rows, size_t index) {
       req.Insert(L"uris", uris);
       req.Insert(L"index", N(position));
     }
-    if (!Core::Get().Play(req)) {
-      Shell::Get().Toast(T(L"Не удалось начать воспроизведение: нет связи со Spotify"));
-    }
+    // A refusal comes back as "not_connected" (Shell::OnCoreEvent).
+    Core::Get().Play(req);
     return;
   }
   if (Bool(item, L"dj")) {
@@ -157,8 +161,8 @@ void ShowRowMenu(FrameworkElement const& anchor, JsonObject const& item) {
   };
   if (kind == L"track" || kind == L"episode") {
     add(T(L"Добавить в очередь"), [uri] {
-      Shell::Get().Toast(Core::Get().AddToQueue(uri) ? T(L"Добавлено в очередь")
-                                                     : T(L"Сначала начните воспроизведение"));
+      Core::Get().AddToQueue(uri);
+      Shell::Get().Toast(T(L"Добавлено в очередь"));
     });
   }
   if (kind == L"track") {

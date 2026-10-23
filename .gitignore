@@ -4,5 +4,5 @@
 # windows-rs and ntapi copies patched for ARM32; tools/prepare-third-party.sh makes them
 /core/third_party/
 # The build counter moves on every build
-/app/SpotifyUWP/build-number.txt
+/app/SpotifyWP81/build-number.txt
 *.pfx

@@ -127,7 +127,7 @@ FrameworkElement TileGrid::MakeFeedCard(JsonObject const& item, size_t index) {
   }
 
   Grid content;
-  content.Padding(ThicknessHelper::FromUniformLength(14));
+  content.Margin(ThicknessHelper::FromUniformLength(14));
   RowDefinition top, middle, bottom;
   top.Height(GridLengthHelper::Auto());
   middle.Height(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));

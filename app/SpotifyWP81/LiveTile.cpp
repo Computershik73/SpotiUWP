@@ -1,11 +1,12 @@
 // LiveTile.cpp -- the Start tile as a now-playing card.
 //
-// One adaptive tile notification (Windows 10's tile schema, which 1703
-// phones render) with a binding for every size: the small tile is the cover
-// alone, the medium one the cover behind the title and artist, the wide and
-// large ones the cover beside them. The last track stays on the tile after
-// the app is closed, as with the system's own music app; signing out puts
-// the drawn tile back.
+// One tile notification with a binding for every size, in the Windows 8.1
+// tile schema (version 2; the adaptive templates are Windows 10's): the small
+// tile is the cover, the medium one the cover that turns to show the title
+// and artist, the wide one the cover beside them. Sent from the audio task,
+// so the tile follows the music with the app closed too. The last track stays
+// on the tile after the app is closed, as with the system's own music app;
+// signing out puts the drawn tile back.
 #include "pch.h"
 #include "LiveTile.h"
 
@@ -42,30 +43,29 @@ std::wstring TileXml(std::wstring const& title, std::wstring const& artist,
   const std::wstring t = Escape(title);
   const std::wstring a = Escape(artist);
   const std::wstring al = Escape(album);
-  const std::wstring image =
-      cover.empty() ? L"" : L"<image src=\"" + Escape(cover) + L"\" placement=\"background\" hint-overlay=\"40\"/>";
-  const std::wstring side =
-      cover.empty() ? L"" : L"<subgroup hint-weight=\"40\"><image src=\"" + Escape(cover) + L"\"/></subgroup>";
-  std::wstring xml = L"<tile><visual branding=\"name\" displayName=\"SpotiWP\">";
-  // Small: the cover and nothing else.
-  xml += L"<binding template=\"TileSmall\" branding=\"none\">";
-  xml += cover.empty() ? L"<text hint-style=\"caption\">" + t + L"</text>"
-                       : L"<image src=\"" + Escape(cover) + L"\" placement=\"background\"/>";
-  xml += L"</binding>";
-  // Medium: the cover behind, the title and artist at the bottom.
-  xml += L"<binding template=\"TileMedium\" hint-textStacking=\"bottom\">" + image +
-         L"<text hint-style=\"caption\" hint-wrap=\"true\" hint-maxLines=\"2\">" + t + L"</text>" +
-         L"<text hint-style=\"captionSubtle\">" + a + L"</text></binding>";
-  // Wide and large: the cover beside the words.
-  const std::wstring words = L"<subgroup hint-textStacking=\"center\">"
-                             L"<text hint-style=\"base\" hint-wrap=\"true\" hint-maxLines=\"2\">" + t + L"</text>"
-                             L"<text hint-style=\"captionSubtle\">" + a + L"</text>"
-                             L"<text hint-style=\"captionSubtle\">" + al + L"</text></subgroup>";
-  xml += L"<binding template=\"TileWide\"><group>" + side + words + L"</group></binding>";
-  xml += L"<binding template=\"TileLarge\" hint-textStacking=\"bottom\">" + image +
-         L"<text hint-style=\"subtitle\" hint-wrap=\"true\" hint-maxLines=\"2\">" + t + L"</text>" +
-         L"<text hint-style=\"bodySubtle\">" + a + L"</text>" +
-         L"<text hint-style=\"captionSubtle\">" + al + L"</text></binding>";
+  const std::wstring c = Escape(cover);
+  std::wstring xml = L"<tile><visual version=\"2\" branding=\"name\">";
+  if (cover.empty()) {
+    // No picture: the words alone.
+    xml += L"<binding template=\"TileSquare150x150Text02\" fallback=\"TileSquareText02\">"
+           L"<text id=\"1\">" + t + L"</text><text id=\"2\">" + a + L"</text></binding>";
+    xml += L"<binding template=\"TileWide310x150Text01\" fallback=\"TileWideText01\">"
+           L"<text id=\"1\">" + t + L"</text><text id=\"2\">" + a + L"</text>"
+           L"<text id=\"3\">" + al + L"</text></binding>";
+  } else {
+    // Small: the cover and nothing else.
+    xml += L"<binding template=\"TileSquare71x71Image\" branding=\"none\">"
+           L"<image id=\"1\" src=\"" + c + L"\"/></binding>";
+    // Medium: the cover, turning to the title and artist.
+    xml += L"<binding template=\"TileSquare150x150PeekImageAndText02\" fallback=\"TileSquarePeekImageAndText02\">"
+           L"<image id=\"1\" src=\"" + c + L"\"/>"
+           L"<text id=\"1\">" + t + L"</text><text id=\"2\">" + a + L"</text></binding>";
+    // Wide: the cover beside the words.
+    xml += L"<binding template=\"TileWide310x150SmallImageAndText02\" fallback=\"TileWideSmallImageAndText02\">"
+           L"<image id=\"1\" src=\"" + c + L"\"/>"
+           L"<text id=\"1\">" + t + L"</text><text id=\"2\">" + a + L"</text>"
+           L"<text id=\"3\">" + al + L"</text></binding>";
+  }
   xml += L"</visual></tile>";
   return xml;
 }

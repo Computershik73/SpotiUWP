@@ -1,4 +1,4 @@
-//! spotifycore: librespot for the Windows 10 Mobile Spotify client.
+//! spotifycore: librespot for the Windows Phone 8.1 Spotify client.
 //!
 //! Everything the C++/WinRT shell needs goes through the plain C functions
 //! below (declared in include/spotifycore.h). Strings cross as NUL-terminated

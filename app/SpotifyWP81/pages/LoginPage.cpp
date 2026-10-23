@@ -34,7 +34,7 @@ class LoginPage : public Page, public std::enable_shared_from_this<LoginPage> {
 
     ScrollViewer scroll;
     StackPanel p;
-    p.Padding(ThicknessHelper::FromLengths(28, 48, 28, 28));
+    p.Margin(ThicknessHelper::FromLengths(28, 48, 28, 28));
     p.VerticalAlignment(VerticalAlignment::Center);
     scroll.Content(p);
     root_.Children().Append(scroll);

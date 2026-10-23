@@ -68,7 +68,8 @@ void PlayContext(std::wstring const& context, bool shuffle) {
   } else {
     req.Insert(L"index", N(0));
   }
-  if (!Core::Get().Play(req)) Shell::Get().Toast(T(L"Нет связи со Spotify"));
+  // A refusal comes back as "not_connected" (Shell::OnCoreEvent).
+  Core::Get().Play(req);
 }
 
 class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
@@ -89,7 +90,7 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
     scroll_ = ScrollViewer();
     scroll_.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
     body_ = StackPanel();
-    body_.Padding(ThicknessHelper::FromLengths(0, 0, 0, 24));
+    body_.Margin(ThicknessHelper::FromLengths(0, 0, 0, 24));
     scroll_.Content(body_);
     Grid::SetRow(scroll_, 1);
     root_.Children().Append(scroll_);
@@ -279,7 +280,7 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
       return h;
     }
     const bool dj = Bool(view, L"dj");
-    h.Padding(ThicknessHelper::FromLengths(16, 8, 16, 8));
+    h.Margin(ThicknessHelper::FromLengths(16, 8, 16, 8));
     if (!image.empty()) {
       FrameworkElement cover = t::Cover(image, 200, kind_ == L"artist");
       cover.HorizontalAlignment(HorizontalAlignment::Center);

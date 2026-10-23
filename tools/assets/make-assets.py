@@ -1,5 +1,5 @@
 """Draws the package's tile and splash images (tools/build.sh runs it when
-app/SpotifyUWP/Assets is missing any of them).
+app/SpotifyWP81/Assets is missing any of them).
 
 The mark is a green disc with an equaliser -- in Spotify's colours, but not
 Spotify's logo, which this unofficial client has no right to use.
@@ -112,8 +112,9 @@ def offline(size):
 
 def main(out):
     os.makedirs(out, exist_ok=True)
-    # The icons, tiles and splash screen are drawn by hand (app/SpotifyUWP/
-    # Assets, every scale); only the covers of the app's own lists are made here.
+    # The icons, tiles and splash screen are the Windows 10 Mobile app's,
+    # drawn by hand and resized to Windows Phone 8.1's scales by
+    # make-wp81-assets.py; only the covers of the app's own lists are made here.
     liked(300).save(os.path.join(out, "Liked.png"))
     dj(300).save(os.path.join(out, "DJ.png"))
     offline(300).save(os.path.join(out, "Offline.png"))

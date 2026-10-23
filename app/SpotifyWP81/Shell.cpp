@@ -1,17 +1,17 @@
 #include "pch.h"
 #include "Shell.h"
 
-#include "AudioOutput.h"
+#include <winrt/Windows.Phone.UI.Input.h>
+
 #include "Core.h"
-#include "LiveTile.h"
 #include "Log.h"
+#include "Protocol.h"
 #include "Pages.h"
 #include "Settings.h"
 #include "Theme.h"
 
 using namespace winrt;
 using namespace winrt::Windows::Foundation;
-using namespace winrt::Windows::Foundation::Metadata;
 using namespace winrt::Windows::UI;
 using namespace winrt::Windows::UI::Core;
 using namespace winrt::Windows::UI::ViewManagement;
@@ -30,7 +30,7 @@ double NowPlaying::CurrentPosition() const {
   uint32_t heard = 0;
   double ms = 0;
   const unsigned long long now = ::GetTickCount64();
-  if (serial != 0 && AudioOutput::Get().HeardPosition(heard, ms)) {
+  if (serial != 0 && Core::Get().HeardPosition(heard, ms)) {
     if (heard == serial) {
       heardSerial_ = serial;
       heardMs_ = ms;
@@ -56,8 +56,10 @@ Shell& Shell::Get() {
 }
 
 void Shell::Build() {
+  frame_ = Border();
+  frame_.Background(t::BackgroundBrush());
   root_ = Grid();
-  root_.Background(t::BackgroundBrush());
+  frame_.Child(root_);
 
   mainLayer_ = Grid();
   {
@@ -81,6 +83,15 @@ void Shell::Build() {
 
   overlayLayer_ = Grid();
   root_.Children().Append(overlayLayer_);
+
+  waiting_ = ProgressRing();
+  waiting_.Foreground(t::AccentBrush());
+  waiting_.Width(48);
+  waiting_.Height(48);
+  waiting_.HorizontalAlignment(HorizontalAlignment::Center);
+  waiting_.VerticalAlignment(VerticalAlignment::Center);
+  waiting_.IsActive(true);
+  root_.Children().Append(waiting_);
 
   toast_ = t::Label(L"", 14);
   toast_.TextWrapping(TextWrapping::Wrap);
@@ -114,24 +125,26 @@ void Shell::Build() {
   });
   tick_.Start();
 
-  SystemNavigationManager::GetForCurrentView().BackRequested(
-      [this](auto const&, BackRequestedEventArgs const& e) {
-        if (Back()) e.Handled(true);
-      });
+  // The phone's Back key. Not handled -- on the first page of the first
+  // tab -- the system leaves the app, as every 8.1 app does.
+  try {
+    winrt::Windows::Phone::UI::Input::HardwareButtons::BackPressed(
+        [this](auto const&, winrt::Windows::Phone::UI::Input::BackPressedEventArgs const& e) {
+          if (Back()) e.Handled(true);
+        });
+  } catch (hresult_error const&) {
+  }
 
   ApplyStatusBar();
 
-  // As gecko-w10m does: on the phone the window keeps the whole display
-  // even with UseVisible, and the status bar and the navigation bar are drawn
-  // over it. What they cover is the difference between the window and the
-  // visible bounds; the root is padded by that, again whenever it changes --
-  // the navigation bar hiding and coming back, a rotation.
+  // The window takes the whole display, and the status bar and the
+  // navigation bar (on phones with on-screen keys) are drawn over it. What
+  // they cover is the difference between the window and the visible bounds;
+  // the frame is padded by that, again whenever it changes -- the navigation
+  // bar hiding and coming back, a rotation.
   try {
     auto view = ApplicationView::GetForCurrentView();
-    view.SetDesiredBoundsMode(ApplicationViewBoundsMode::UseVisible);
-    // A desktop window may be as narrow as the narrowest phone (480p: 320
-    // view pixels); without this it stops at 500.
-    view.SetPreferredMinSize(winrt::Windows::Foundation::Size{320, 480});
+    view.SetDesiredBoundsMode(ApplicationViewBoundsMode::UseCoreWindow);
     view.VisibleBoundsChanged([this](auto const&, auto const&) { ApplyVisibleBounds(); });
   } catch (hresult_error const&) {
   }
@@ -142,24 +155,12 @@ void Shell::Build() {
 void Shell::ApplyVisibleBounds() {
   try {
     auto view = ApplicationView::GetForCurrentView();
-    // A fullscreen page (the sign-in view's video, say) has the bars as an
-    // overlay that comes and goes; padding for it would resize the page on
-    // every swipe.
-    bool fullscreen = false;
-    try {
-      fullscreen = view.IsFullScreenMode();
-    } catch (hresult_error const&) {
-    }
-    if (fullscreen) {
-      root_.Padding(ThicknessHelper::FromUniformLength(0));
-      return;
-    }
     auto visible = view.VisibleBounds();
     auto window = Window::Current().Bounds();
     // Negative or absurd values mean the two are not comparable; padding
     // nothing is better than padding wrongly.
     auto sane = [](double v) { return v > 0.5 && v < 400 ? v : 0.0; };
-    root_.Padding(ThicknessHelper::FromLengths(
+    frame_.Padding(ThicknessHelper::FromLengths(
         sane(visible.X - window.X), sane(visible.Y - window.Y),
         sane(window.X + window.Width - (visible.X + visible.Width)),
         sane(window.Y + window.Height - (visible.Y + visible.Height))));
@@ -168,20 +169,11 @@ void Shell::ApplyVisibleBounds() {
 }
 
 void Shell::ApplyStatusBar() {
-  if (ApiInformation::IsTypePresent(L"Windows.UI.ViewManagement.StatusBar")) {
-    try {
-      auto status = StatusBar::GetForCurrentView();
-      status.BackgroundColor(t::Background());
-      status.BackgroundOpacity(1.0);
-      status.ForegroundColor(t::Text());
-    } catch (hresult_error const&) {
-    }
-  }
   try {
-    auto title = ApplicationView::GetForCurrentView().TitleBar();
-    title.BackgroundColor(t::Background());
-    title.ButtonBackgroundColor(t::Background());
-    title.ForegroundColor(t::Text());
+    auto status = StatusBar::GetForCurrentView();
+    status.BackgroundColor(t::Background());
+    status.BackgroundOpacity(1.0);
+    status.ForegroundColor(t::Text());
   } catch (hresult_error const&) {
   }
 }
@@ -278,28 +270,30 @@ void Shell::BuildTabBar() {
 }
 
 void Shell::Start() {
-  auto localState = std::wstring(
-      winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());
-  std::wstring error;
-  if (!Core::Get().Load(error)) {
-    ShowLogin(T(L"Не удалось загрузить ядро librespot.\n") + error +
-              T(L"\nПодробности в spotify.log."));
-    return;
-  }
-  auto settings = Settings::Load();
-  if (!Core::Get().Init(localState, settings.ToJson())) {
-    ShowLogin(T(L"Ядро librespot не запустилось. Подробности в spotifycore.log."));
-    return;
-  }
   Core::Get().Subscribe([this](std::wstring const& kind, json::JsonObject const& p) {
     OnCoreEvent(kind, p);
   });
-  AudioOutput::Get().Start();
+  // The task starts the core (it signs in by itself with stored
+  // credentials) and answers "ready" (OnReady).
+  Core::Get().Connect(Settings::Load().ToJson());
+}
 
-  if (Core::Get().HasStoredCredentials()) {
+void Shell::OnReady(json::JsonObject const& p) {
+  using namespace json;
+  waiting_.IsActive(false);
+  waiting_.Visibility(Visibility::Collapsed);
+  auto error = Str(p, L"error");
+  if (Num(p, L"init", -1) < 0) {
+    ShowLogin(error.empty() ? T(L"Ядро librespot не запустилось. Подробности в spotifycore.log.") : error);
+    return;
+  }
+  // Again after a suspension: the screens stay as they are; what changed
+  // comes as the events played back after this one.
+  if (ready_) return;
+  ready_ = true;
+  if (Bool(p, L"credentials")) {
     Log::Write(L"shell: stored credentials found, connecting");
     ShowMain();
-    Core::Get().LoginStored();
   } else {
     ShowLogin();
   }
@@ -454,13 +448,12 @@ void Shell::TogglePlay() {
   // Where it stands now, before the state changes under the position.
   playing_.positionMs = playing_.CurrentPosition();
   playing_.positionAt = ::GetTickCount64();
+  // The task stops or starts the sound at once and then tells librespot.
   if (playing_.playing) {
-    AudioOutput::Get().PauseNow();
-    Core::Get().Command("pause");
+    Core::Get().PauseNow();
     playing_.playing = false;
   } else {
-    AudioOutput::Get().ResumeNow();
-    Core::Get().Command("play");
+    Core::Get().ResumeNow();
     playing_.playing = true;
   }
   NotifyPlaying();
@@ -517,16 +510,27 @@ void Shell::UpdateMiniPlayer() {
 
 void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
   using namespace json;
-  if (kind == L"session") {
+  if (kind == protocol::kReady) {
+    OnReady(p);
+  } else if (kind == protocol::kNotConnected) {
+    Toast(T(L"Нет связи со Spotify"));
+  } else if (kind == protocol::kNoVoice) {
+    Toast(T(L"Для голоса DJ нужен английский голос: Параметры → Время и язык → Речь. "
+            L"Пока реплики только текстом."),
+          9000);
+  } else if (kind == L"session") {
     auto state = Str(p, L"state");
     Log::Write(L"session: " + state);
     if (state == L"connected") {
+      const bool was = signedIn_;
       signedIn_ = true;
       username_ = Str(p, L"username");
       ShowMain();
-      // The first screen may have been asked for before there was any token.
+      // The first screen may have been asked for before there was any token
+      // (not when the task only plays the session back to an app that comes
+      // back from suspension).
       auto& home = stacks_[0];
-      if (!home.empty()) home.front()->OnShown();
+      if (!was && !home.empty()) home.front()->OnShown();
     } else if (state == L"not_premium") {
       if (!notPremiumShown_) {
         notPremiumShown_ = true;
@@ -538,8 +542,6 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
     } else if (state == L"logged_out") {
       playing_ = NowPlaying{};
       NotifyPlaying();
-      AudioOutput::Get().OnStopped();
-      tile::Clear();
       stacks_.assign(4, {});
       mainBuilt_ = false;
       ShowLogin();
@@ -548,14 +550,7 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
       else if (loginPage_) ShowLogin(T(L"Нет связи со Spotify: ") + Str(p, L"message"));
     }
   } else if (kind == L"track") {
-    // The user moved to another track: what the player buffered of the old
-    // one must not be heard first. A track played into from the end of the
-    // last one (gapless) keeps it.
-    if (!Bool(p, L"continues") && !playing_.uri.empty() && Str(p, L"uri") != playing_.uri &&
-        !resetSincePause_) {
-      resetSincePause_ = true;
-      AudioOutput::Get().Reset();
-    }
+    // (The audio task drops what the player buffered of the last track.)
     playing_.uri = Str(p, L"uri");
     playing_.serial = static_cast<uint32_t>(Num(p, L"serial"));
     playing_.title = Str(p, L"title");
@@ -567,37 +562,19 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
     playing_.durationMs = Num(p, L"duration_ms");
     playing_.positionMs = 0;
     playing_.positionAt = ::GetTickCount64();
-    AudioOutput::Get().SetTrack(playing_.title, playing_.artist, playing_.album,
-                                playing_.coverSmall);
-    // The Start tile shows it too.
-    tile::ShowTrack(playing_.title, playing_.artist, playing_.album, playing_.coverSmall);
     NotifyPlaying();
   } else if (kind == L"state") {
     auto state = Str(p, L"state");
-    if (state == L"loading" && !Bool(p, L"continues") && !resetSincePause_) {
-      resetSincePause_ = true;
-      AudioOutput::Get().Reset();
-    }
     playing_.positionMs = Num(p, L"position_ms", playing_.positionMs);
     playing_.positionAt = ::GetTickCount64();
     playing_.loading = state == L"loading";
     if (state == L"playing") {
       playing_.playing = true;
-      resetSincePause_ = false;
-      AudioOutput::Get().OnPlaying();
-    } else if (state == L"paused") {
+    } else if (state == L"paused" || state == L"stopped") {
       playing_.playing = false;
-      resetSincePause_ = false;
-      AudioOutput::Get().OnPaused();
-    } else if (state == L"stopped") {
-      playing_.playing = false;
-      resetSincePause_ = false;
-      AudioOutput::Get().OnStopped();
     }
     NotifyPlaying();
   } else if (kind == L"position") {
-    // After a seek, the player's read-ahead is of the old position.
-    if (Bool(p, L"seeked")) AudioOutput::Get().Reset();
     playing_.positionMs = Num(p, L"position_ms");
     playing_.positionAt = ::GetTickCount64();
     NotifyPlaying();
@@ -608,7 +585,6 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
     NotifyPlaying();
   } else if (kind == L"volume") {
     playing_.volume = static_cast<int>(Num(p, L"volume", 65535));
-    AudioOutput::Get().SetVolume(playing_.volume / 65535.0);
     NotifyPlaying();
   } else if (kind == L"controller") {
     playing_.controller = Str(p, L"name");
@@ -626,16 +602,8 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
             9000);
     }
   } else if (kind == L"narration") {
-    // The DJ's line: on screen, and spoken if the user wants the voice.
-    auto text = Str(p, L"text");
-    Toast(L"DJ: " + text, 9000);
-    if (Settings::Load().djVoice &&
-        !AudioOutput::Get().Speak(text, Str(p, L"lang", L"en-US")) && !toldNoVoice_) {
-      toldNoVoice_ = true;
-      Toast(T(L"Для голоса DJ нужен английский голос: Параметры → Время и язык → Речь. "
-            L"Пока реплики только текстом."),
-            9000);
-    }
+    // The DJ's line on screen; the audio task speaks it.
+    Toast(L"DJ: " + Str(p, L"text"), 9000);
   }
 }
 
