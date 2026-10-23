@@ -1,8 +1,9 @@
 #!/bin/bash
 # Copies the windows-rs crates the dependency tree uses out of the cargo
 # registry into core/third_party and patches them for 32-bit ARM Windows
-# (tools/patch-windows-rs-arm32.py). core/Cargo.toml's [patch.crates-io]
-# points at these copies.
+# (tools/patch-windows-rs-arm32.py), and ring, which rustls uses, so that it
+# builds without assembly there (tools/patch-ring.py). core/Cargo.toml's
+# [patch.crates-io] points at these copies.
 #
 # librespot is copied from the local checkout (C:/librespot, read-only for
 # this project) into core/third_party/librespot and patched there
@@ -20,7 +21,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tools/env.sh"
 CORE="$ROOT/core"
 TP="$CORE/third_party"
-CRATES=(windows-sys-0.61.2 windows-sys-0.59.0 windows-0.61.3 ntapi-0.4.3)
+CRATES=(windows-sys-0.61.2 windows-sys-0.59.0 windows-0.61.3 ntapi-0.4.3 ring-0.17.14)
 
 mkdir -p "$TP"
 # The registry sources exist once cargo has fetched the dependency graph.
@@ -46,6 +47,7 @@ for c in "${CRATES[@]}"; do
   fi
   case "$c" in
     ntapi-*) python "$(cygpath -w "$ROOT/tools/patch-ntapi-arm32.py")" "$(cygpath -w "$TP/$c")" ;;
+    ring-*)  python "$(cygpath -w "$ROOT/tools/patch-ring.py")" "$(cygpath -w "$TP/$c")" ;;
     *)       python "$(cygpath -w "$ROOT/tools/patch-windows-rs-arm32.py")" --phone "$(cygpath -w "$TP/$c/src")" ;;
   esac
 done

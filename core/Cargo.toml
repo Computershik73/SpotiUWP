@@ -18,15 +18,18 @@ default = []
 [dependencies]
 # librespot is the local checkout the port is developed against (C:/librespot),
 # copied into third_party and patched by tools/prepare-third-party.sh.
-# native-tls is SChannel on Windows: no ring, no aws-lc, no assembly -- every
-# crypto primitive the TLS stack needs is the phone's own.
-librespot-core = { path = "third_party/librespot/core", default-features = false, features = ["native-tls"] }
-librespot-oauth = { path = "third_party/librespot/oauth", default-features = false, features = ["native-tls"] }
-librespot-playback = { path = "third_party/librespot/playback", default-features = false, features = ["native-tls"] }
-librespot-connect = { path = "third_party/librespot/connect", default-features = false, features = ["native-tls"] }
-librespot-metadata = { path = "third_party/librespot/metadata", default-features = false, features = ["native-tls"] }
+# TLS is rustls with ring and Mozilla's roots (webpki-roots), not SChannel as
+# in the Windows 10 Mobile build: Windows Phone 8.1's SChannel has no
+# ECDHE-RSA AES-GCM or ChaCha20 suite, and accounts.spotify.com (the
+# device-code sign-in) accepts nothing else; its built-in roots also lack
+# DigiCert Global Root G2 and G3, which spclient and the CDNs chain to.
+librespot-core = { path = "third_party/librespot/core", default-features = false, features = ["rustls-tls-webpki-roots"] }
+librespot-oauth = { path = "third_party/librespot/oauth", default-features = false, features = ["rustls-tls-webpki-roots"] }
+librespot-playback = { path = "third_party/librespot/playback", default-features = false, features = ["rustls-tls-webpki-roots"] }
+librespot-connect = { path = "third_party/librespot/connect", default-features = false, features = ["rustls-tls-webpki-roots"] }
+librespot-metadata = { path = "third_party/librespot/metadata", default-features = false, features = ["rustls-tls-webpki-roots"] }
 librespot-protocol = { path = "third_party/librespot/protocol", default-features = false }
-librespot-audio = { path = "third_party/librespot/audio", default-features = false, features = ["native-tls"] }
+librespot-audio = { path = "third_party/librespot/audio", default-features = false, features = ["rustls-tls-webpki-roots"] }
 # The same Symphonia librespot decodes with; named here for the offline
 # player's MediaSource and Hint.
 symphonia = { version = "0.5", default-features = false }
@@ -48,8 +51,8 @@ parking_lot = "0.12"
 protobuf = "3.7"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Threading"] }
 # The same HTTP client librespot-oauth already pulls in, for the token
-# endpoint and the Web API.
-reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
+# endpoint and the Web API (rustls, as above).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
 
 [dev-dependencies]
 
@@ -75,3 +78,6 @@ windows-sys = { path = "third_party/windows-sys-0.61.2" }
 windows-sys-059 = { package = "windows-sys", path = "third_party/windows-sys-0.59.0" }
 windows = { path = "third_party/windows-0.61.3" }
 ntapi = { path = "third_party/ntapi-0.4.3" }
+# rustls' cryptography, made to build without its ELF-only ARM assembly on
+# Windows (tools/patch-ring.py).
+ring = { path = "third_party/ring-0.17.14" }
