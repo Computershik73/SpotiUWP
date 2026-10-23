@@ -3,7 +3,8 @@ exports of every DLL in System32, as tools/wp81-surface.json.gz.
 
 Made once from a phone firmware image: the MainOS partition of an 8.1 FFU
 (Lumia 920, RM-821, 3051.50009.1424.0008: Windows Phone 8.10.14xxx),
-System32's DLLs extracted with 7-Zip. tools/audit-imports.py checks every
+taken out with tools/ffu-partition.py, System32's DLLs extracted from it
+with 7-Zip. tools/audit-imports.py checks every
 binary of the package against the result, so an import the phone cannot
 resolve fails the build instead of the app's start on the phone.
 
