@@ -142,6 +142,10 @@ fi
 cp "$APP/Assets/"*.png "$STAGE/Assets/"
 # The app's words in every language (I18n.cpp reads them from here).
 cp "$APP/Strings/"*.json "$STAGE/Strings/"
+# Root certificates an 8.1 phone lacks, which the manifest installs into the
+# app's store (windows.certificates).
+mkdir -p "$STAGE/Certificates"
+cp "$APP/Certificates/"*.cer "$STAGE/Certificates/"
 
 # The manifest: version, publisher (must equal the signing certificate's
 # subject).
@@ -161,22 +165,40 @@ PYEOF
 PRITMP="$OUT/pri"
 rm -rf "$PRITMP" && mkdir -p "$PRITMP/Assets"
 cp "$STAGE/AppxManifest.xml" "$STAGE/SpotifyWP81.exe" "$PRITMP/" && cp "$STAGE/Assets/"* "$PRITMP/Assets/"
+cp -r "$STAGE/Certificates" "$PRITMP/"
 MRM_EXT="$WPK/bin/x86/MrmEnvironmentExtDl.dll"
-"$KITS81_BIN/makepri.exe" createconfig /cf "$(W "$OBJ/priconfig.xml")" /dq lang-ru-RU_lang-en-US \
-  /ex "$(W "$MRM_EXT")" /o >/dev/null
+# A tool whose output is noise unless it fails; then it is shown (makepri
+# writes UTF-16).
+quiet() {
+  if ! "$@" >"$OBJ/tool.log" 2>&1; then
+    echo "FAILED: $(basename "$1")" >&2
+    python -c 'import sys; d = open(sys.argv[1], "rb").read(); print(d.decode("utf-16-le" if d[1:2] == bytes(1) else "utf-8", "replace"))' \
+      "$(W "$OBJ/tool.log")" >&2
+    exit 1
+  fi
+}
+quiet "$KITS81_BIN/makepri.exe" createconfig /cf "$(W "$OBJ/priconfig.xml")" /dq lang-ru-RU_lang-en-US \
+  /ex "$(W "$MRM_EXT")" /o
 grep -q 'targetPlatform="WindowsPhone"' "$OBJ/priconfig.xml" || {
   echo "makepri did not make a Windows Phone configuration" >&2; exit 1; }
-"$KITS81_BIN/makepri.exe" new /pr "$(W "$PRITMP")" /cf "$(W "$OBJ/priconfig.xml")" \
-  /mn "$(W "$PRITMP/AppxManifest.xml")" /of "$(W "$STAGE/resources.pri")" /ex "$(W "$MRM_EXT")" /o >/dev/null
+# One resources.pri for everything: without this makepri splits the scale-140
+# and scale-240 images into resources.scale-*.pri files meant for bundles,
+# which a plain package's resources.pri then lacks.
+python - "$(W "$OBJ/priconfig.xml")" <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+raw = open(p, 'rb').read()
+enc = 'utf-16' if raw[:2] in (bytes([255, 254]), bytes([254, 255])) else 'utf-8-sig'
+t = raw.decode(enc)
+open(p, 'w', encoding=enc).write(re.sub(r'<packaging>.*?</packaging>', '', t, flags=re.S))
+PYEOF
+quiet "$KITS81_BIN/makepri.exe" new /pr "$(W "$PRITMP")" /cf "$(W "$OBJ/priconfig.xml")" \
+  /mn "$(W "$PRITMP/AppxManifest.xml")" /of "$(W "$STAGE/resources.pri")" /ex "$(W "$MRM_EXT")" /o
 cp "$STAGE/resources.pri" "$PRITMP/"
 # pack2010.py does not validate the manifest; the 8.1 SDK's makeappx does,
 # on the small tree (/l: the images exist as scale variants only, which
 # resources.pri resolves).
-if ! "$KITS81_BIN/makeappx.exe" pack /o /l /d "$(W "$PRITMP")" /p "$(W "$OBJ/manifest-check.appx")" >"$OBJ/makeappx.log" 2>&1; then
-  echo "makeappx rejected the manifest:" >&2
-  cat "$OBJ/makeappx.log" >&2
-  exit 1
-fi
+quiet "$KITS81_BIN/makeappx.exe" pack /o /l /d "$(W "$PRITMP")" /p "$(W "$OBJ/manifest-check.appx")"
 rm -rf "$PRITMP" "$OBJ/manifest-check.appx"
 echo "    staged $(find "$STAGE" -type f | wc -l) files, $(du -sm "$STAGE" | cut -f1) MB"
 

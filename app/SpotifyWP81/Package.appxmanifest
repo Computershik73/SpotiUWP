@@ -16,6 +16,9 @@
     reach this one.
   * picturesLibrary: the logs are copied to Pictures\Spotify logs on request
     (Settings) and after a crash.
+  * windows.certificates: DigiCert Global Root G2 and G3, which Spotify's
+    servers chain to (spclient, login5, the image and audio CDNs) and which
+    an 8.1 phone's crypt32.dll does not carry.
 -->
 <Package
     xmlns="http://schemas.microsoft.com/appx/2010/manifest"
@@ -90,6 +93,15 @@
         <Path>SpotifyAudio.dll</Path>
         <ActivatableClass ActivatableClassId="SpotifyWP81.AudioTask" ThreadingModel="both" />
       </InProcessServer>
+    </Extension>
+    <!-- Roots Spotify's servers chain to that an 8.1 phone does not have
+         (its roots are built into crypt32.dll as of 2014): installed into
+         the app's own store, which the app and its task both use. -->
+    <Extension Category="windows.certificates">
+      <Certificates>
+        <Certificate StoreName="Root" Content="Certificates\DigiCertGlobalRootG2.cer" />
+        <Certificate StoreName="Root" Content="Certificates\DigiCertGlobalRootG3.cer" />
+      </Certificates>
     </Extension>
   </Extensions>
 </Package>
