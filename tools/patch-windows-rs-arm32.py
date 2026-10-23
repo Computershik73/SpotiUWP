@@ -35,7 +35,10 @@ not list keep their DLL.
 
 Idempotent: a patched crate is recognised and left alone.
 
-Usage: patch-windows-rs-arm32.py [--umbrella <lib dir>] <crate src dir> [...]
+With --phone (the Windows Phone 8.1 build), functions bound to any DLL an
+8.1 phone does not have are re-bound through tools/phoneapi.py instead.
+
+Usage: patch-windows-rs-arm32.py [--umbrella <lib dir> | --phone] <crate src dir> [...]
 """
 import os
 import re
@@ -272,10 +275,17 @@ LINK_RE = re.compile(r'link!\("([A-Za-z0-9_.-]+\.dll)" "(\w+)" fn (\w+)')
 
 def umbrella_map(libdir):
     """function name -> api-set DLL, from the SDK's umbrella import libraries
-    (the same parse as gecko-w10m's gen-apiset-shims.py)."""
+    (the same parse as gecko-w10m's gen-apiset-shims.py).
+
+    libdir is a directory holding the Windows 10 umbrella libraries, or a
+    ';'-separated list of import libraries: for Windows Phone 8.1 the phone
+    SDK's WindowsPhoneCore.lib, whose api-set names an 8.1 phone resolves."""
     m = {}
-    for lib in ("WindowsApp.lib", "OneCoreUAP.Lib", "OneCoreUap.lib"):
-        path = os.path.join(libdir, lib)
+    if os.path.isdir(libdir):
+        libs = [os.path.join(libdir, lib) for lib in ("WindowsApp.lib", "OneCoreUAP.Lib", "OneCoreUap.lib")]
+    else:
+        libs = [p for p in libdir.split(";") if p]
+    for path in libs:
         if not os.path.exists(path):
             continue
         d = open(path, "rb").read()
@@ -283,13 +293,33 @@ def umbrella_map(libdir):
         while off + 60 <= len(d):
             size = int(d[off + 48:off + 58].decode(errors="replace").strip() or 0)
             body = d[off + 60:off + 60 + size]
-            if body[:4] == bytes([0, 0, 0xFF, 0xFF]):
+            # An import object: Sig1 0, Sig2 0xFFFF, Version 0 (a non-zero
+            # version is an anonymous object, as the phone SDK's libs carry).
+            if body[:6] == bytes([0, 0, 0xFF, 0xFF, 0, 0]):
                 end = body.index(bytes(1), 20)
                 sym = body[20:end].decode(errors="replace")
                 dll = body[end + 1:body.index(bytes(1), end + 1)].decode(errors="replace")
                 m.setdefault(sym, dll.lower())
             off += 60 + size + (size & 1)
     return m
+
+
+class PhoneMap:
+    """--phone: bind through tools/phoneapi.py, which knows what an 8.1 phone
+    has (its api-set schema and exports). Every function bound to a DLL the
+    phone lacks (kernel32.dll, advapi32.dll, secur32.dll...) is re-bound to
+    the name the phone resolves; one it has nowhere keeps its DLL, and
+    tools/audit-imports.py fails the build if it is ever imported."""
+
+    def __init__(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import phoneapi
+        self.phone = phoneapi.Phone()
+
+    def target(self, dll, fn):
+        if self.phone.has(dll, fn):
+            return None
+        return self.phone.resolve(fn, dll)
 
 
 def relink_crate(src, umbrella):
@@ -301,6 +331,12 @@ def relink_crate(src, umbrella):
     def repl(m):
         nonlocal changed
         dll, abi, fn = m.group(1), m.group(2), m.group(3)
+        if isinstance(umbrella, PhoneMap):
+            target = umbrella.target(dll, fn)
+            if target and target.lower() != dll.lower():
+                changed += 1
+                return 'link!("%s" "%s" fn %s' % (target, abi, fn)
+            return m.group(0)
         target = umbrella.get(fn)
         if dll.lower() in RELINK_FROM and target and target.startswith("api-ms-win-"):
             changed += 1
@@ -319,13 +355,16 @@ def relink_crate(src, umbrella):
             if new != text:
                 open(path, "w", encoding="utf-8", newline="").write(new)
     open(stamp, "w").write("relinked" + chr(10))
-    print("re-bound %d kernel32/advapi32 functions to api-sets in %s" % (changed, src))
+    print("re-bound %d functions to names the phone resolves in %s" % (changed, src))
 
 
 def main():
     args = sys.argv[1:]
     umbrella = None
-    if len(args) >= 2 and args[0] == "--umbrella":
+    if args and args[0] == "--phone":
+        umbrella = PhoneMap()
+        args = args[1:]
+    elif len(args) >= 2 and args[0] == "--umbrella":
         umbrella = umbrella_map(args[1])
         print("umbrella libraries list %d functions" % len(umbrella))
         args = args[2:]

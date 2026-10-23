@@ -11,10 +11,13 @@
 #
 # Run once after a fresh clone, and again whenever Cargo.lock moves one of
 # these crates to another version (the [patch] entries name the versions).
+#
+# For Windows Phone 8.1, windows-sys functions bound to a DLL an 8.1 phone
+# does not have (kernel32.dll, advapi32.dll, secur32.dll) are re-bound to the
+# name the phone resolves (--phone, tools/phoneapi.py).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tools/env.sh"
-UMBRELLA="$(cygpath -w "$WINSDK/Lib/$WINSDK_LIB/um/arm")"
 CORE="$ROOT/core"
 TP="$CORE/third_party"
 CRATES=(windows-sys-0.61.2 windows-sys-0.59.0 windows-0.61.3 ntapi-0.4.3)
@@ -43,7 +46,7 @@ for c in "${CRATES[@]}"; do
   fi
   case "$c" in
     ntapi-*) python "$(cygpath -w "$ROOT/tools/patch-ntapi-arm32.py")" "$(cygpath -w "$TP/$c")" ;;
-    *)       python "$(cygpath -w "$ROOT/tools/patch-windows-rs-arm32.py")" --umbrella "$UMBRELLA" "$(cygpath -w "$TP/$c/src")" ;;
+    *)       python "$(cygpath -w "$ROOT/tools/patch-windows-rs-arm32.py")" --phone "$(cygpath -w "$TP/$c/src")" ;;
   esac
 done
 
