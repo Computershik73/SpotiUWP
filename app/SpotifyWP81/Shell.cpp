@@ -546,15 +546,11 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
     auto state = Str(p, L"state");
     Log::Write(L"session: " + state);
     if (state == L"connected") {
-      const bool was = signedIn_;
       signedIn_ = true;
       username_ = Str(p, L"username");
+      // A screen asked for before there was a session loads by itself once
+      // there is one (ListPage::OnConnected).
       ShowMain();
-      // The first screen may have been asked for before there was any token
-      // (not when the task only plays the session back to an app that comes
-      // back from suspension).
-      auto& home = stacks_[0];
-      if (!was && !home.empty()) home.front()->OnShown();
     } else if (state == L"not_premium") {
       if (!notPremiumShown_) {
         notPremiumShown_ = true;

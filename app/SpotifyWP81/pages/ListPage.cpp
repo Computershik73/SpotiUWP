@@ -108,7 +108,10 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
     message_.TextAlignment(TextAlignment::Center);
     message_.Margin(ThicknessHelper::FromLengths(24, 12, 24, 12));
     status_.Children().Append(message_);
-    retry_ = t::PillButton(T(L"Повторить"), [this] { Load(); }, false);
+    retry_ = t::PillButton(T(L"Повторить"), [this] {
+      autoRetries_ = 0;
+      Load();
+    }, false);
     retry_.HorizontalAlignment(HorizontalAlignment::Center);
     retry_.Visibility(Visibility::Collapsed);
     status_.Children().Append(retry_);
@@ -116,8 +119,16 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
     root_.Children().Append(status_);
   }
 
+  ~ListPage() override { Core::Get().Unsubscribe(token_); }
+
   void Wire() {
     std::weak_ptr<ListPage> weak = shared_from_this();
+    // A screen asked for before the session was up loads once it is.
+    token_ = Core::Get().Subscribe([weak](std::wstring const& kind, JsonObject const& p) {
+      auto self = weak.lock();
+      if (!self || kind != L"session" || Str(p, L"state") != L"connected") return;
+      self->OnConnected();
+    });
     // The next page is fetched before the end of this one is reached.
     scroll_.ViewChanged([weak](auto const&, auto const&) {
       auto self = weak.lock();
@@ -136,6 +147,22 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
   }
 
  private:
+  // The core answers a screen asked for while it connects with "no_token",
+  // and that answer can arrive after the "connected" event itself (the
+  // request and the connection run on different threads of the core). A
+  // request still in flight when the session comes up is therefore made
+  // again when its answer is a refusal (Render); one that already failed is
+  // made again now. (A wait for an automatic retry counts as in flight.)
+  void OnConnected() {
+    if (loaded_) return;
+    autoRetries_ = 0;
+    if (loading_) {
+      connectedWhileLoading_ = true;
+    } else {
+      Load();
+    }
+  }
+
   void Load() {
     loading_ = true;
     ring_.IsActive(true);
@@ -173,12 +200,47 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
     retry_.Visibility(Visibility::Visible);
   }
 
+  // Whether an error is worth asking again for by itself: the session or its
+  // tokens not ready yet (just after connecting), the network, the server.
+  static bool Transient(JsonObject const& view) {
+    const auto error = Str(view, L"error");
+    const int status = static_cast<int>(Num(view, L"status"));
+    return error == L"no_token" || error == L"network" || status == 401 || status >= 500;
+  }
+
   void Render(JsonObject const& view) {
     loading_ = false;
+    const bool connectedMeanwhile = connectedWhileLoading_;
+    connectedWhileLoading_ = false;
     if (view.HasKey(L"error")) {
+      // Not loaded yet, with a session up (or one that came up while this was
+      // asked for): again in a moment, a few times, before the error shows.
+      // Right after signing in, the first answers can be refusals: the
+      // session's tokens are still being fetched.
+      if (Transient(view) && (connectedMeanwhile || Shell::Get().SignedIn()) && autoRetries_ < 4) {
+        const int delayMs = 700 << autoRetries_;
+        ++autoRetries_;
+        Log::Write(L"list: " + kind_ + L" failed (" + Str(view, L"error") + L"), asking again in " +
+                   std::to_wstring(delayMs) + L" ms");
+        loading_ = true;
+        if (!retryTimer_) {
+          retryTimer_ = DispatcherTimer();
+          std::weak_ptr<ListPage> weak = shared_from_this();
+          retryTimer_.Tick([weak](auto const&, auto const&) {
+            auto self = weak.lock();
+            if (!self) return;
+            self->retryTimer_.Stop();
+            self->Load();
+          });
+        }
+        retryTimer_.Interval(std::chrono::milliseconds(delayMs));
+        retryTimer_.Start();
+        return;
+      }
       ShowError(view);
       return;
     }
+    autoRetries_ = 0;
     loaded_ = true;
     status_.Visibility(Visibility::Collapsed);
     ring_.IsActive(false);
@@ -358,6 +420,10 @@ class ListPage : public Page, public std::enable_shared_from_this<ListPage> {
   bool loaded_ = false;
   bool loading_ = false;
   bool loadingMore_ = false;
+  bool connectedWhileLoading_ = false;
+  int autoRetries_ = 0;
+  DispatcherTimer retryTimer_{nullptr};
+  int token_ = 0;
 };
 
 }  // namespace
