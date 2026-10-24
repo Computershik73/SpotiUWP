@@ -116,7 +116,14 @@ class Shell {
   winrt::Windows::UI::Xaml::Controls::ProgressRing waiting_{nullptr};
   bool ready_ = false;
   winrt::Windows::UI::Xaml::Controls::Grid mainLayer_{nullptr};
-  winrt::Windows::UI::Xaml::Controls::Border content_{nullptr};
+  // Every page of every tab's stack, in one cell, one of them visible
+  // (shown_). Pages stay in the tree until they are dropped: taking a long,
+  // scrolled page out of the tree and putting it back made the phone tear
+  // down and rebuild all of it, and the home screen came back blank until
+  // the next tab switch.
+  winrt::Windows::UI::Xaml::Controls::Grid pages_{nullptr};
+  winrt::Windows::UI::Xaml::UIElement shown_{nullptr};
+  void Drop(std::shared_ptr<Page> const& page);
   winrt::Windows::UI::Xaml::Controls::Grid overlayLayer_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Grid miniPlayer_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Border miniCover_{nullptr};

@@ -229,15 +229,20 @@ FrameworkElement TileGrid::MakeTile(JsonObject const& item, size_t index) {
   FrameworkElement shown{nullptr};
   if (kind == L"artist") {
     // Round, as artists are in every Spotify client. An ellipse filled with
-    // the picture: Border's corner radius does not clip its child (8.1, 1703).
-    Windows::UI::Xaml::Shapes::Ellipse round;
+    // the picture (Border's corner radius does not clip its child on 8.1 or
+    // 1703), over a grey one: a picture that never loads leaves its brush
+    // empty, and without the grey the tile would be a hole.
+    Grid round;
+    Windows::UI::Xaml::Shapes::Ellipse back;
+    back.Fill(t::ElevatedBrush());
+    round.Children().Append(back);
     if (bmp) {
+      Windows::UI::Xaml::Shapes::Ellipse picture;
       ImageBrush brush;
       brush.ImageSource(bmp);
       brush.Stretch(Stretch::UniformToFill);
-      round.Fill(brush);
-    } else {
-      round.Fill(t::ElevatedBrush());
+      picture.Fill(brush);
+      round.Children().Append(picture);
     }
     shown = round;
   } else {

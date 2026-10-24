@@ -73,9 +73,9 @@ void Shell::Build() {
     mainLayer_.RowDefinitions().Append(mini);
     mainLayer_.RowDefinitions().Append(tabs);
   }
-  content_ = Border();
-  Grid::SetRow(content_, 0);
-  mainLayer_.Children().Append(content_);
+  pages_ = Grid();
+  Grid::SetRow(pages_, 0);
+  mainLayer_.Children().Append(pages_);
   BuildMiniPlayer();
   BuildTabBar();
   mainLayer_.Visibility(Visibility::Collapsed);
@@ -376,7 +376,13 @@ void Shell::Toast(std::wstring const& text, int milliseconds) {
 void Shell::ShowTop() {
   auto& stack = stacks_[tab_];
   if (stack.empty()) return;
-  content_.Child(stack.back()->Root());
+  auto root = stack.back()->Root();
+  uint32_t index;
+  if (!pages_.Children().IndexOf(root, index)) pages_.Children().Append(root);
+  // Shown before the last one is hidden: never a frame with no page.
+  root.Visibility(Visibility::Visible);
+  if (shown_ && shown_ != root) shown_.Visibility(Visibility::Collapsed);
+  shown_ = root;
   stack.back()->OnShown();
   for (size_t i = 0; i < tabButtons_.size(); ++i) {
     auto panel = tabButtons_[i].Content().as<StackPanel>();
@@ -387,13 +393,25 @@ void Shell::ShowTop() {
 }
 
 void Shell::SelectTab(int tab) {
-  if (tab == tab_ && content_.Child()) {
+  std::vector<std::shared_ptr<Page>> dropped;
+  if (tab == tab_ && shown_) {
     // A second tap on the current tab goes back to its first page.
     auto& stack = stacks_[tab_];
-    if (stack.size() > 1) stack.resize(1);
+    while (stack.size() > 1) {
+      dropped.push_back(stack.back());
+      stack.pop_back();
+    }
   }
   tab_ = tab;
   ShowTop();
+  for (auto const& page : dropped) Drop(page);
+}
+
+void Shell::Drop(std::shared_ptr<Page> const& page) {
+  auto root = page->Root();
+  uint32_t index;
+  if (pages_.Children().IndexOf(root, index)) pages_.Children().RemoveAt(index);
+  if (shown_ == root) shown_ = nullptr;
 }
 
 void Shell::Push(std::shared_ptr<Page> page) {
@@ -413,8 +431,10 @@ bool Shell::Back() {
   }
   auto& stack = stacks_[tab_];
   if (stack.size() > 1) {
+    auto popped = stack.back();
     stack.pop_back();
     ShowTop();
+    Drop(popped);
     return true;
   }
   if (tab_ != 0 && signedIn_) {
@@ -547,6 +567,8 @@ void Shell::OnCoreEvent(std::wstring const& kind, json::JsonObject const& p) {
       playing_ = NowPlaying{};
       NotifyPlaying();
       stacks_.assign(4, {});
+      pages_.Children().Clear();
+      shown_ = nullptr;
       mainBuilt_ = false;
       ShowLogin();
     } else if (state == L"offline") {

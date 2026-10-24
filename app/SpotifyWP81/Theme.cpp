@@ -247,10 +247,14 @@ void LoadImage(BitmapImage const& bmp, std::wstring const& original, std::wstrin
 FrameworkElement Cover(std::wstring const& url, double size, bool round,
                        std::wstring const& fallback) {
   if (round) {
-    Windows::UI::Xaml::Shapes::Ellipse e;
-    e.Width(size);
-    e.Height(size);
-    e.Fill(ElevatedBrush());
+    // The picture on a grey circle: a picture that never loads leaves its
+    // brush empty, and the circle would vanish.
+    Grid g;
+    g.Width(size);
+    g.Height(size);
+    Windows::UI::Xaml::Shapes::Ellipse back;
+    back.Fill(ElevatedBrush());
+    g.Children().Append(back);
     if (!url.empty()) {
       try {
         BitmapImage bmp;
@@ -260,11 +264,13 @@ FrameworkElement Cover(std::wstring const& url, double size, bool round,
         ImageBrush brush;
         brush.ImageSource(bmp);
         brush.Stretch(Stretch::UniformToFill);
-        e.Fill(brush);
+        Windows::UI::Xaml::Shapes::Ellipse picture;
+        picture.Fill(brush);
+        g.Children().Append(picture);
       } catch (hresult_error const&) {
       }
     }
-    return e;
+    return g;
   }
   Grid g;
   g.Width(size);
