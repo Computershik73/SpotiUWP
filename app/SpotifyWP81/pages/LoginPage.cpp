@@ -116,6 +116,17 @@ class LoginPage : public Page, public std::enable_shared_from_this<LoginPage> {
     legal.TextAlignment(TextAlignment::Center);
     legal.Margin(ThicknessHelper::FromLengths(0, 32, 0, 0));
     p.Children().Append(legal);
+
+    // Here too, not only in Settings: a phone that cannot sign in is the one
+    // whose logs are needed, and Settings opens only after signing in.
+    HyperlinkButton logs;
+    logs.Content(box_value(T(L"Скопировать журналы в «Изображения»")));
+    logs.Foreground(t::TextDimBrush());
+    logs.FontSize(12);
+    logs.HorizontalAlignment(HorizontalAlignment::Center);
+    logs.Margin(ThicknessHelper::FromLengths(0, 12, 0, 0));
+    logs.Click([](auto const&, auto const&) { Shell::Get().CopyLogs(); });
+    p.Children().Append(logs);
   }
 
   void Wire() {

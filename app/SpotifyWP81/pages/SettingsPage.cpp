@@ -238,10 +238,7 @@ class SettingsPage : public Page, public std::enable_shared_from_this<SettingsPa
     verbose_.Header(box_value(T(L"Подробный журнал librespot")));
     verbose_.IsOn(settings_.verboseLog);
     p.Children().Append(verbose_);
-    auto mirror = t::PillButton(T(L"Скопировать журналы в «Изображения»"), [] {
-      std::thread([] { Log::Mirror(); }).detach();
-      Shell::Get().Toast(T(L"Журналы копируются в Изображения\\Spotify logs"));
-    }, false);
+    auto mirror = t::PillButton(T(L"Скопировать журналы в «Изображения»"), [] { Shell::Get().CopyLogs(); }, false);
     mirror.Margin(ThicknessHelper::FromLengths(0, 8, 0, 0));
     p.Children().Append(mirror);
 

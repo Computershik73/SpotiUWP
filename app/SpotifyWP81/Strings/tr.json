@@ -183,5 +183,7 @@
  "{0} треков": "{0} parça",
  "Музыка не будет играть": "Müzik çalmayacak",
  "Spotify сообщает, что у этого аккаунта нет подписки Premium (тип аккаунта — «{0}»). С таким тарифом сторонние клиенты Spotify, в том числе это приложение, не могут воспроизводить музыку. Главная, поиск и медиатека работают.": "Spotify bu hesabın Premium aboneliği olmadığını bildiriyor (hesap türü: \"{0}\"). Bu planla, bu uygulama dahil üçüncü taraf Spotify istemcileri müzik çalamaz. Ana sayfa, arama ve kitaplık çalışmaya devam eder.",
- "Понятно": "Anladım"
+ "Понятно": "Anladım",
+ "Скопировано журналов: {0}. На компьютере: телефон → Изображения → Spotify logs.": "Kopyalanan günlük: {0}. Bilgisayarda: telefon → Resimler → Spotify logs.",
+ "Не удалось скопировать журналы: ": "Günlükler kopyalanamadı: "
 }

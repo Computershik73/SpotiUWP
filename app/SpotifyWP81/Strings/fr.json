@@ -183,5 +183,7 @@
  "{0} треков": "{0} titres",
  "Музыка не будет играть": "La musique ne sera pas lue",
  "Spotify сообщает, что у этого аккаунта нет подписки Premium (тип аккаунта — «{0}»). С таким тарифом сторонние клиенты Spotify, в том числе это приложение, не могут воспроизводить музыку. Главная, поиск и медиатека работают.": "Spotify indique que ce compte n’a pas d’abonnement Premium (type de compte : « {0} »). Avec cette offre, les clients Spotify tiers, y compris cette application, ne peuvent pas lire de musique. L’accueil, la recherche et la bibliothèque fonctionnent.",
- "Понятно": "Compris"
+ "Понятно": "Compris",
+ "Скопировано журналов: {0}. На компьютере: телефон → Изображения → Spotify logs.": "Journaux copiés : {0}. Sur l’ordinateur : téléphone → Images → Spotify logs.",
+ "Не удалось скопировать журналы: ": "Impossible de copier les journaux : "
 }

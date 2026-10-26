@@ -373,6 +373,29 @@ void Shell::Toast(std::wstring const& text, int milliseconds) {
   toastTimer_.Start();
 }
 
+void Shell::CopyLogs() {
+  Toast(T(L"Журналы копируются в Изображения\\Spotify logs"));
+  // The audio task writes its own log and the core's: asked to flush them
+  // first, and given a moment for it.
+  Core::Get().FlushLog();
+  Log::Flush();
+  auto dispatcher = Window::Current().Dispatcher();
+  std::thread([dispatcher] {
+    ::Sleep(800);
+    std::wstring error;
+    const int copied = Log::Mirror(&error);
+    dispatcher.RunAsync(CoreDispatcherPriority::Normal, [copied, error] {
+      if (copied >= 0) {
+        Shell::Get().Toast(F(L"Скопировано журналов: {0}. На компьютере: телефон → Изображения → Spotify logs.",
+                             {std::to_wstring(copied)}),
+                           8000);
+      } else {
+        Shell::Get().Toast(T(L"Не удалось скопировать журналы: ") + error, 8000);
+      }
+    });
+  }).detach();
+}
+
 void Shell::ShowTop() {
   auto& stack = stacks_[tab_];
   if (stack.empty()) return;

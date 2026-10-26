@@ -2,6 +2,7 @@
 #include "Log.h"
 
 #include <mutex>
+#include <vector>
 
 namespace spotify {
 namespace {
@@ -162,7 +163,30 @@ std::wstring Log::Path() {
   return g_path;
 }
 
-void Log::Mirror() {
+namespace {
+
+// The whole of a log, read while its writer still has it open: the app
+// itself (spotify.log), and the audio task's process (audio.log and the
+// core's spotifycore.log). A plain copy asks for the file to itself and can
+// fail on those; this read shares it.
+bool ReadShared(std::wstring const& path, std::vector<uint8_t>& out) {
+  CREATEFILE2_EXTENDED_PARAMETERS params{};
+  params.dwSize = sizeof(params);
+  params.dwFileAttributes = FILE_ATTRIBUTE_NORMAL;
+  HANDLE h = ::CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           OPEN_EXISTING, &params);
+  if (h == INVALID_HANDLE_VALUE) return false;
+  out.clear();
+  uint8_t buf[65536];
+  DWORD read = 0;
+  while (::ReadFile(h, buf, sizeof(buf), &read, nullptr) && read > 0) out.insert(out.end(), buf, buf + read);
+  ::CloseHandle(h);
+  return true;
+}
+
+}  // namespace
+
+int Log::Mirror(std::wstring* error) {
   try {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
   } catch (...) {
@@ -176,22 +200,23 @@ void Log::Mirror() {
     const wchar_t* names[] = {L"spotify.log",   L"spotify.log.old", L"audio.log",
                               L"audio.log.old", L"spotifycore.log", L"spotifycore.log.1"};
     int copied = 0;
+    std::vector<uint8_t> bytes;
     for (const wchar_t* name : names) {
-      const std::wstring full = g_dir + name;
-      if (::GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
-      std::wstring leaf(name);
-      leaf = leaf.substr(leaf.rfind(L'\\') + 1);
-      auto file = StorageFile::GetFileFromPathAsync(full).get();
-      file.CopyAsync(folder, leaf, NameCollisionOption::ReplaceExisting).get();
+      if (!ReadShared(g_dir + name, bytes)) continue;
+      auto file = folder.CreateFileAsync(name, CreationCollisionOption::ReplaceExisting).get();
+      FileIO::WriteBytesAsync(file, winrt::array_view<uint8_t const>(bytes)).get();
       ++copied;
     }
     Write(L"mirror: " + std::to_wstring(copied) +
           L" logs copied to Pictures\\Spotify logs");
+    return copied;
   } catch (winrt::hresult_error const& e) {
     Write(L"mirror: failed", std::wstring(e.message()));
+    if (error) *error = std::wstring(e.message());
   } catch (...) {
     Write(L"mirror: failed");
   }
+  return -1;
 }
 
 }  // namespace spotify

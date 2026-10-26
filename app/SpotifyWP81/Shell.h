@@ -86,6 +86,9 @@ class Shell {
   void ShowOverlay(winrt::Windows::UI::Xaml::UIElement const& element);
   void HideOverlay(winrt::Windows::UI::Xaml::UIElement const& element);
   void Toast(std::wstring const& text, int milliseconds = 3500);
+  // Copies the logs (the app's, the audio task's, the core's) to
+  // Pictures\Spotify logs, which a phone shows over USB, and says how it went.
+  void CopyLogs();
 
   NowPlaying const& Playing() const { return playing_; }
   // Page-level listeners for playback changes; returns a token.

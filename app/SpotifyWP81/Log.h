@@ -24,9 +24,10 @@ class Log {
   static void WriteFromFault(std::wstring_view line);
   static void FlushFromFault();
   static std::wstring Path();
-  // Copies the logs into Pictures\Spotify logs, which every phone shows over
-  // USB even when the Device Portal cannot browse LocalState. Blocking.
-  static void Mirror();
+  // Copies the logs into Pictures\Spotify logs, which a phone shows over USB
+  // (Windows Phone 8.1 has no Device Portal to browse LocalState). Blocking.
+  // Returns how many were copied, or -1 with `error` set.
+  static int Mirror(std::wstring* error = nullptr);
   // A marker in LocalState is there while the app runs and gone while it is
   // suspended; finding it at start means the last run crashed.
   static bool LastRunCrashed();
