@@ -6,3 +6,6 @@
 # The build counter moves on every build
 /app/SpotifyWP81/build-number.txt
 *.pfx
+# This machine's own build settings
+/tools/local.env
+__pycache__/

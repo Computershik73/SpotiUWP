@@ -24,6 +24,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tools/env.sh"
+# Settings of this machine that do not belong in the repository (the signing
+# password, other paths): tools/local.env, read when it is there.
+if [ -f "$ROOT/tools/local.env" ]; then source "$ROOT/tools/local.env"; fi
 
 SIGN=1
 for arg in "$@"; do

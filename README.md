@@ -1,11 +1,17 @@
 # SpotiWP — клиент Spotify для Windows Phone 8.1
 
 Неофициальный клиент Spotify для **Windows Phone 8.1**, ARM32: порт
-[SpotiUWP](../SpotifyUWP) (клиента для Windows 10 Mobile) на телефоны, которые так и
+[SpotiUWP](https://github.com/Computershik73/SpotiUWP/tree/w10m) (клиента для Windows 10 Mobile) на телефоны, которые так и
 остались на 8.1. Пакет ставится и на Windows 10 Mobile — рядом с SpotiUWP, у него своё
 имя и свой PhoneProductId. Воспроизведение и Spotify Connect —
 [librespot](https://github.com/librespot-org/librespot), то же ядро на Rust, что и в
 SpotiUWP. Нужен Spotify Premium (librespot играет только на нём).
+
+**Готовые пакеты — в [Releases](https://github.com/Computershik73/SpotiUWP/releases).** Это ветка `wp8.1`;
+приложение для Windows 10 Mobile — в ветке [`w10m`](https://github.com/Computershik73/SpotiUWP/tree/w10m).
+
+**На настоящем телефоне приложение ещё не проверялось**: всё проверено на ПК и сверено с
+прошивкой 8.1. Если запустите — пришлите журналы (кнопка внизу экрана входа и в настройках).
 
 ## Что умеет
 
@@ -203,3 +209,15 @@ Windows Phone 8.1 из прошивки; манифест проходит пр�
 в первую очередь: активация аудиозадачи из манифеста и её лимит памяти на 8.1 (задача
 пишет его в `audio.log`), переносимый код ring на настоящем ARM32, установка корневых
 сертификатов из манифеста, подмешивание голоса DJ, плитка 8.1.
+
+## Лицензия и правовое
+
+Код — под [GNU GPL версии 3](LICENSE): его можно использовать, менять и распространять, но
+производные работы нужно выпускать под той же лицензией и с открытым исходным кодом.
+Сторонние части — под своими лицензиями, совместимыми с GPLv3:
+[librespot](https://github.com/librespot-org/librespot) (MIT) и другие крейты из
+`core/Cargo.lock`.
+
+Это неофициальный проект, он не связан со Spotify AB и не одобрен ей. Spotify — товарный
+знак Spotify AB. Пользовательское соглашение Spotify не предусматривает сторонних клиентов:
+вы пользуетесь приложением на свой риск.
