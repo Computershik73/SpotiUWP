@@ -3,9 +3,8 @@
 Неофициальный клиент Spotify для Windows 10 Mobile **1703 (15063) и новее**, ARM32.
 Воспроизведение и Spotify Connect — [librespot](https://github.com/librespot-org/librespot),
 собранный современным Rust под `thumbv7a-uwp-windows-msvchf` тем же способом, что и Gecko
-в [gecko-w10m](https://github.com/Computershik73/gecko-w10m) (раньше — gecko-w10m, так он
-называется дальше в тексте и в комментариях). Нужен Spotify Premium (librespot играет только
-на нём).
+в [gecko-w10m](https://github.com/Computershik73/gecko-w10m).
+Нужен Spotify Premium (librespot играет только на нём).
 
 **Готовые пакеты — в [Releases](https://github.com/Computershik73/SpotiUWP/releases).** Две ветки, у каждой
 своё приложение:

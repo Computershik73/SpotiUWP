@@ -400,7 +400,13 @@ extern "C" int gecko_w10m_gecko_run(const wchar_t* installDir,
   // heap. On the phone that read through a null arena at mozglue+0x7711 and
   // took the app down the moment the sign-in view opened.
   SetEngineEnvironment(L"MOZ_DISABLE_CRASH_GUARD", L"1");
-  Log("bootstrap: graphics crash guards are off");
+  // Firefox's automatic Safe Mode, for the same reason: a launch ended in its
+  // first minute counts as a startup crash, and closing the app during sign-in
+  // is one. After three the engine quits to restart in Safe Mode, which an app
+  // on the phone cannot do, and the sign-in view stays shut for six hours.
+  // toolkit.startup.max_resumed_crashes is -1 as well (gecko/00-spotify.js).
+  SetEngineEnvironment(L"MOZ_DISABLE_AUTO_SAFE_MODE", L"1");
+  Log("bootstrap: graphics crash guards and automatic Safe Mode are off");
 
   Log("bootstrap: XRE_main with " + appIni);
   int rc = bootstrap->XRE_main(static_cast<int>(argv.size()) - 1, argv.data(),

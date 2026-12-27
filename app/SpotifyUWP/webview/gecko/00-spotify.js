@@ -18,6 +18,8 @@ pref("browser.startup.page", 0);
 pref("browser.startup.firstrunSkipsHomepage", false);
 pref("browser.tabs.closeWindowWithLastTab", false);
 pref("browser.sessionstore.resume_from_crash", false);
+// No automatic Safe Mode after interrupted sign-ins (see gecko_bootstrap.cpp).
+pref("toolkit.startup.max_resumed_crashes", -1);
 pref("browser.sessionstore.max_tabs_undo", 0);
 pref("browser.aboutwelcome.enabled", false);
 pref("browser.startup.upgradeDialog.enabled", false);
