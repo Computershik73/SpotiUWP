@@ -1,0 +1,77 @@
+[package]
+name = "spotifycore"
+version = "0.1.0"
+edition = "2024"
+description = "librespot wrapped behind a C ABI for the Windows 10 Mobile Spotify client"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "spotifycore"
+# A DLL of its own: it carries its own CRT imports and is loaded by the
+# C++/WinRT shell like any other package DLL. See docs/BUILD.md.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+
+[dependencies]
+# librespot is the local checkout the port is developed against (C:/librespot),
+# copied into third_party and patched by tools/prepare-third-party.sh.
+# native-tls is SChannel on Windows: no ring, no aws-lc, no assembly -- every
+# crypto primitive the TLS stack needs is the phone's own.
+librespot-core = { path = "third_party/librespot/core", default-features = false, features = ["native-tls"] }
+librespot-oauth = { path = "third_party/librespot/oauth", default-features = false, features = ["native-tls"] }
+librespot-playback = { path = "third_party/librespot/playback", default-features = false, features = ["native-tls"] }
+librespot-connect = { path = "third_party/librespot/connect", default-features = false, features = ["native-tls"] }
+librespot-metadata = { path = "third_party/librespot/metadata", default-features = false, features = ["native-tls"] }
+librespot-protocol = { path = "third_party/librespot/protocol", default-features = false }
+librespot-audio = { path = "third_party/librespot/audio", default-features = false, features = ["native-tls"] }
+# The same Symphonia librespot decodes with; named here for the offline
+# player's MediaSource and Hint.
+symphonia = { version = "0.5", default-features = false }
+
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+log = { version = "0.4", features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+rand = { version = "0.9", default-features = false, features = ["thread_rng"] }
+url = "2"
+form_urlencoded = "1.2"
+http = "1"
+http-body-util = "0.1"
+bytes = "1"
+parking_lot = "0.12"
+protobuf = "3.7"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+# The same HTTP client librespot-oauth already pulls in, for the token
+# endpoint and the Web API.
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
+
+[dev-dependencies]
+
+[profile.release]
+# 3, not "s": the Vorbis decoder, normalisation and dithering have to keep up
+# in real time on a Cortex-A7 (Lumia 650), and size-optimised code did not.
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = "symbols"
+
+[profile.dev]
+panic = "abort"
+# Tests only; debug info made this build 5 GB.
+debug = false
+
+# windows-rs has no 32-bit ARM bindings; these copies are patched to have
+# them. Created by tools/prepare-third-party.sh.
+[patch.crates-io]
+windows-sys = { path = "third_party/windows-sys-0.61.2" }
+windows-sys-059 = { package = "windows-sys", path = "third_party/windows-sys-0.59.0" }
+windows = { path = "third_party/windows-0.61.3" }
+ntapi = { path = "third_party/ntapi-0.4.3" }

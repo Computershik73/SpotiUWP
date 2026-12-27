@@ -1,0 +1,45 @@
+# Cross-compiling for Windows 10 Mobile (32-bit ARM, UWP app container).
+#
+# The target is the one from gecko-w10m (mozconfig/rust-targets), installed
+# into the nightly sysroot together with a std built from source by
+# tools/install-rust-target.sh. It differs from the built-in
+# thumbv7a-uwp-windows-msvc only in llvm-target ending in "hf": that is what
+# makes rustc pass float aggregates in VFP registers the way clang-cl and
+# cl.exe do, so structs of floats cross the C ABI intact.
+#
+# Custom target specs are an unstable rustc feature, hence -Zunstable-options,
+# and the std in the sysroot is panic=abort only.
+
+[build]
+target = "thumbv7a-uwp-windows-msvchf"
+
+[target.thumbv7a-uwp-windows-msvchf]
+linker = "lld-link"
+rustflags = [
+    "-Zunstable-options",
+    "-Cpanic=abort",
+    # Every ARM32 Windows device is ARMv7 with the hardware divider and NEON.
+    "-Ctarget-feature=+hwdiv,+neon,+vfp3",
+    # windows-core reaches GetErrorInfo in oleaut32 on error paths only, and
+    # windows-registry names two transacted registry calls in advapi32 that
+    # nothing here makes. Phones on older builds lack both DLLs (gecko-w10m
+    # saw a Lumia 650 on 1607 refuse executables for them), so they are bound
+    # on first use instead of at load.
+    "-Clink-arg=/DELAYLOAD:oleaut32.dll",
+    "-Clink-arg=/DELAYLOAD:advapi32.dll",
+    # RegCreateKeyTransactedW and RegOpenKeyTransactedW, re-bound to this
+    # api-set by tools/patch-windows-rs-arm32.py; windows-registry names
+    # them, nothing calls them, and a phone may not have the api-set.
+    "-Clink-arg=/DELAYLOAD:api-ms-win-core-registry-l2-2-0.dll",
+    "-Clink-arg=delayimp.lib",
+]
+
+[target.x86_64-pc-windows-msvc]
+# Build scripts and proc-macros run on the host and need nothing special.
+
+[env]
+# The C parts of dependencies (none are expected with native-tls, but a
+# crate may still carry a shim) go through clang-cl for Thumb-2.
+CC_thumbv7a_uwp_windows_msvchf = "clang-cl"
+CFLAGS_thumbv7a_uwp_windows_msvchf = "--target=thumbv7-windows-msvc -Xclang -target-feature -Xclang +hwdiv"
+AR_thumbv7a_uwp_windows_msvchf = "llvm-lib"
